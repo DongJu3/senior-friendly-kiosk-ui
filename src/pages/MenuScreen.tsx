@@ -22,10 +22,19 @@ interface MenuScreenProps {
 }
 
 export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartReview }) => {
-  const { setSelectedMenuItems, setSelectedMenuItem, addToCart, cart } = useOrder()
+  const {
+    setSelectedMenuItems,
+    setSelectedMenuItem,
+    addToCart,
+    cart,
+    draftMenuIds,
+    toggleDraftMenu,
+    removeFromDraft
+  } = useOrder()
   const [selectedCategory, setSelectedCategory] = useState<CategoryType>('set')
   // 메뉴를 눌러도 바로 다음 화면으로 넘어가지 않고, 선택만 표시한다.
-  const [selectedMenuIds, setSelectedMenuIds] = useState<Set<string>>(new Set())
+  // 선택 내용은 화면 안이 아니라 OrderContext 의 임시 선택(draft)에 있어서, 옵션 화면에 다녀와도 유지된다.
+  const selectedMenuIds = new Set(draftMenuIds)
   const [showToast, setShowToast] = useState(false)
   const { speak } = useVoice()
 
@@ -52,15 +61,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
         ? `${withObjectParticle(menu.name)} 선택 취소하셨습니다.`
         : `${withObjectParticle(menu.name)} 선택하셨습니다.`
     )
-    setSelectedMenuIds(prev => {
-      const newSet = new Set(prev)
-      if (newSet.has(menu.id)) {
-        newSet.delete(menu.id)
-      } else {
-        newSet.add(menu.id)
-      }
-      return newSet
-    })
+    toggleDraftMenu(menu.id) // 선택/해제 (해제하면 그 메뉴의 임시 옵션도 함께 지워짐)
   }
 
   const handleNext = () => {
@@ -78,7 +79,9 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
     singleMenus.forEach(menu => {
       addToCart({ menuItem: menu, selectedDrink: '', selectedSide: '', quantity: 1 })
     })
-    setSelectedMenuIds(new Set())
+    // 장바구니에 담은 단품은 임시 선택에서 뺀다. (옵션 화면에서 이전으로 돌아와 다시 진행해도 중복으로 담기지 않음)
+    // 아직 담지 않은 세트는 임시 선택에 그대로 남는다.
+    removeFromDraft(singleMenus.map(m => m.id))
 
     if (setMenus.length > 0) {
       // 세트는 음료·사이드를 고르러 옵션 화면으로

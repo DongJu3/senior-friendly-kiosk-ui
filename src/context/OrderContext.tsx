@@ -34,6 +34,22 @@ export interface OrderItem {
   quantity: number
 }
 
+// ===== 임시 선택(draft) =====
+// "아직 장바구니에 담지 않은" 선택 내용. 장바구니(cart)에 담긴 것과 구분해서 따로 관리한다.
+// 화면을 오가도 사라지지 않도록 화면 안의 state 가 아니라 여기에 둔다.
+// 장바구니에 담기는 순간 임시 선택에서는 빠지므로, 이전 화면으로 돌아갔다가 다시 진행해도 중복으로 담기지 않는다.
+export interface DraftSetOption {
+  drink: string // 고른 음료 id
+  side: string // 고른 사이드 id
+}
+
+interface DraftSelection {
+  menuIds: string[] // 메뉴 화면에서 고른 메뉴 id (단품·세트 모두, 담기면 제거됨)
+  setOptions: Record<string, DraftSetOption> // 세트 id → 그 세트의 임시 옵션 (세트마다 독립)
+}
+
+const EMPTY_DRAFT: DraftSelection = { menuIds: [], setOptions: {} }
+
 interface OrderContextType {
   orderType: OrderType
   setOrderType: (type: OrderType) => void
@@ -51,6 +67,11 @@ interface OrderContextType {
   setSelectedMenuItem: (item: MenuItem | null) => void
   selectedMenuItems: MenuItem[]
   setSelectedMenuItems: (items: MenuItem[]) => void
+  draftMenuIds: string[]
+  draftSetOptions: Record<string, DraftSetOption>
+  toggleDraftMenu: (menuId: string) => void // 메뉴 선택/해제 (해제하면 그 메뉴의 임시 옵션도 지움)
+  setDraftSetOption: (menuId: string, option: DraftSetOption) => void // 세트의 임시 옵션 저장
+  removeFromDraft: (menuIds: string[]) => void // 장바구니에 담은 메뉴를 임시 선택에서 뺌
   cart: OrderItem[]
   addToCart: (item: OrderItem) => void
   removeFromCart: (menuItemId: string) => void
@@ -76,9 +97,35 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [highContrast, setHighContrast] = useState<boolean>(ORDER_MODE_PRESETS.normal.highContrast)
   const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(null)
   const [selectedMenuItems, setSelectedMenuItems] = useState<MenuItem[]>([])
+  const [draft, setDraft] = useState<DraftSelection>(EMPTY_DRAFT)
   const [cart, setCart] = useState<OrderItem[]>([])
   const [orderNumber, setOrderNumber] = useState<string | null>(null)
   const [editingCartIndex, setEditingCartIndex] = useState<number | null>(null)
+
+  // 메뉴를 고르거나(없으면 추가) 해제한다(있으면 제거). 해제하면 그 메뉴의 임시 옵션도 함께 지운다.
+  const toggleDraftMenu = (menuId: string) => {
+    setDraft(prev => {
+      if (prev.menuIds.includes(menuId)) {
+        const { [menuId]: _removed, ...restOptions } = prev.setOptions
+        return { menuIds: prev.menuIds.filter(id => id !== menuId), setOptions: restOptions }
+      }
+      return { ...prev, menuIds: [...prev.menuIds, menuId] }
+    })
+  }
+
+  // 세트 하나의 임시 옵션을 저장한다. 다른 세트의 옵션에는 영향을 주지 않는다.
+  const setDraftSetOption = (menuId: string, option: DraftSetOption) => {
+    setDraft(prev => ({ ...prev, setOptions: { ...prev.setOptions, [menuId]: option } }))
+  }
+
+  // 장바구니에 담긴 메뉴를 임시 선택에서 뺀다. (장바구니에 담는 호출과 같은 이벤트 안에서 함께 호출한다)
+  const removeFromDraft = (menuIds: string[]) => {
+    setDraft(prev => {
+      const setOptions = { ...prev.setOptions }
+      menuIds.forEach(id => delete setOptions[id])
+      return { menuIds: prev.menuIds.filter(id => !menuIds.includes(id)), setOptions }
+    })
+  }
 
   const addToCart = (item: OrderItem) => {
     // 함수형 업데이트: 같은 순간에 여러 번 호출되어도(예: 단품 여러 개를 한 번에 담을 때)
@@ -123,6 +170,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const completeOrder = () => {
     const number = String(Math.floor(Math.random() * 900) + 100)
     setOrderNumber(number)
+    setDraft(EMPTY_DRAFT) // 주문이 끝나면 임시 선택도 비움
   }
 
   const resetOrder = () => {
@@ -130,6 +178,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setOrderMode('normal') // 주문 모드와 접근성 설정을 일반 주문 기본값으로 되돌림
     setSelectedMenuItem(null)
     setSelectedMenuItems([])
+    setDraft(EMPTY_DRAFT) // 임시 선택(메뉴·옵션)도 초기화
     setEditingCartIndex(null)
     setCart([])
     setOrderNumber(null)
@@ -154,6 +203,11 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setSelectedMenuItem,
         selectedMenuItems,
         setSelectedMenuItems,
+        draftMenuIds: draft.menuIds,
+        draftSetOptions: draft.setOptions,
+        toggleDraftMenu,
+        setDraftSetOption,
+        removeFromDraft,
         cart,
         addToCart,
         removeFromCart,

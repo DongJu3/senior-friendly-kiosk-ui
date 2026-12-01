@@ -19,6 +19,10 @@ interface OptionsScreenProps {
   onAddMore?: () => void
 }
 
+// 옵션을 아직 고르지 않은 세트의 기본 선택
+const DEFAULT_DRINK = 'drink-cola'
+const DEFAULT_SIDE = 'side-fries'
+
 export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) => {
   const {
     selectedMenuItem,
@@ -29,16 +33,27 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
     setEditingCartIndex,
     setSelectedMenuItem,
     setSelectedMenuItems,
+    draftSetOptions,
+    setDraftSetOption,
+    removeFromDraft,
     cart
   } = useOrder()
 
   const isEditMode = editingCartIndex !== null
   const editingItem = editingCartIndex !== null ? cart[editingCartIndex] : undefined
-  const initialDrink = editingItem?.selectedDrink || 'drink-cola'
-  const initialSide = editingItem?.selectedSide || 'side-fries'
 
-  const [selectedDrink, setSelectedDrink] = useState<string>(initialDrink)
-  const [selectedSide, setSelectedSide] = useState<string>(initialSide)
+  // 옵션 수정 모드(이미 담긴 항목 수정)에서만 이 화면 안의 state 를 쓴다.
+  // 새로 담는 세트의 옵션은 OrderContext 의 임시 선택(draft)에 세트별로 저장되어, 이전 화면에 다녀와도 유지된다.
+  const [editDrink, setEditDrink] = useState<string>(editingItem?.selectedDrink || DEFAULT_DRINK)
+  const [editSide, setEditSide] = useState<string>(editingItem?.selectedSide || DEFAULT_SIDE)
+  // 세트를 장바구니에 담은 직후 다음 세트로 넘어가기 전(약 1초) 동안, 방금 고른 옵션을 화면에 그대로 보여 주기 위한 값
+  const [justAdded, setJustAdded] = useState<{ id: string; drink: string; side: string } | null>(null)
+
+  const draftOption = selectedMenuItem ? draftSetOptions[selectedMenuItem.id] : undefined
+  const addedHere = !isEditMode && justAdded && selectedMenuItem && justAdded.id === selectedMenuItem.id ? justAdded : null
+  const selectedDrink = isEditMode ? editDrink : (addedHere?.drink ?? draftOption?.drink ?? DEFAULT_DRINK)
+  const selectedSide = isEditMode ? editSide : (addedHere?.side ?? draftOption?.side ?? DEFAULT_SIDE)
+
   const [showToast, setShowToast] = useState(false)
   const { speak } = useVoice()
 
@@ -69,6 +84,17 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
 
   if (!selectedMenuItem) {
     return <div>메뉴를 선택하지 않았습니다</div>
+  }
+
+  // 음료/사이드 선택: 수정 모드는 화면 state 에, 새로 담는 세트는 임시 선택(draft)에 저장한다.
+  // 이미 담는 중(담기 버튼을 누른 직후)에는 무시해서, 장바구니에 담긴 세트의 임시 옵션이 다시 생기지 않게 한다.
+  const chooseDrink = (drinkId: string) => {
+    if (isEditMode) setEditDrink(drinkId)
+    else if (!isSubmittingRef.current) setDraftSetOption(selectedMenuItem.id, { drink: drinkId, side: selectedSide })
+  }
+  const chooseSide = (sideId: string) => {
+    if (isEditMode) setEditSide(sideId)
+    else if (!isSubmittingRef.current) setDraftSetOption(selectedMenuItem.id, { drink: selectedDrink, side: sideId })
   }
 
   // 여러 세트를 골랐을 때 지금 몇 번째 세트인지
@@ -114,6 +140,9 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
       selectedSide,
       quantity: 1
     })
+    // 장바구니에 담았으므로 임시 선택에서는 뺀다. (이전 화면으로 돌아갔다 다시 진행해도 중복으로 담기지 않음)
+    removeFromDraft([selectedMenuItem.id])
+    setJustAdded({ id: selectedMenuItem.id, drink: selectedDrink, side: selectedSide })
     setShowToast(true)
 
     const remainingMenus = selectedMenuItems.filter((_, i) => i > setIndex)
@@ -122,9 +151,8 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
       if (remainingMenus.length > 0) {
         // 다음 세트의 옵션을 이어서 고름 (다음 세트는 다시 담을 수 있도록 잠금 해제)
         isSubmittingRef.current = false
-        setSelectedMenuItem(remainingMenus[0])
-        setSelectedDrink('drink-cola')
-        setSelectedSide('side-fries')
+        setJustAdded(null)
+        setSelectedMenuItem(remainingMenus[0]) // 다음 세트의 옵션은 임시 선택에서 읽어 오므로(없으면 기본값) 따로 초기화하지 않음
       } else {
         // 다 골랐으면 주문 내용 확인 화면으로
         setSelectedMenuItem(null)
@@ -176,7 +204,7 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
                   key={drink.id}
                   className={`option-card ${isSelected ? 'selected' : ''}`}
                   onClick={() => {
-                    setSelectedDrink(drink.id)
+                    chooseDrink(drink.id)
                     announceOption(drink.name, drink.price)
                   }}
                 >
@@ -201,7 +229,7 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
                   key={side.id}
                   className={`option-card ${isSelected ? 'selected' : ''}`}
                   onClick={() => {
-                    setSelectedSide(side.id)
+                    chooseSide(side.id)
                     announceOption(side.name, side.price)
                   }}
                 >
