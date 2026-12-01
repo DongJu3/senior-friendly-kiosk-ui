@@ -14,6 +14,7 @@ import {
   isSetMenu,
   getCartQuantity,
   getUnitPrice,
+  getMenuKey,
   MenuItem,
   MenuCategory
 } from '../data/menuData'
@@ -115,8 +116,10 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
   }
 
   const handleSelectMenu = (menu: MenuItem) => {
-    const selecting = !selectedMenuIds.has(menu.id)
-    toggleDraftMenu(menu.id) // 선택/해제 (해제하면 그 메뉴의 임시 옵션도 함께 지워짐)
+    // 추천 탭과 원래 탭에 중복으로 있는 같은 메뉴는 대표 id 하나로 취급한다.
+    const key = getMenuKey(menu)
+    const selecting = !selectedMenuIds.has(key)
+    toggleDraftMenu(key) // 선택/해제 (해제하면 그 메뉴의 임시 옵션도 함께 지워짐)
     pendingRef.current = { menu, selecting, changes: (pendingRef.current?.changes ?? 0) + 1 }
     window.clearTimeout(announceTimerRef.current)
     announceTimerRef.current = window.setTimeout(flushAnnouncement, 300)
@@ -183,7 +186,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
         <div className="menu-categories">
           {categoryList.map(category => {
             // 이 탭에서 고른 메뉴 개수 (다른 탭에 있는 선택도 한눈에 알 수 있게)
-            const count = pickedMenus.filter(m => m.category === category).length
+            const count = getMenuItemsByCategory(category).filter(m => selectedMenuIds.has(getMenuKey(m))).length
             return (
               <button
                 key={category}
@@ -199,7 +202,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
 
         <div className="menu-cards-grid">
           {currentMenuItems.map(menu => {
-            const isSelected = selectedMenuIds.has(menu.id)
+            const isSelected = selectedMenuIds.has(getMenuKey(menu))
             return (
               <button
                 key={menu.id}

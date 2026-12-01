@@ -68,6 +68,15 @@ export const getMenuItemsByCategory = (category: string): MenuItem[] => {
   return menuItems.filter(item => item.category === category)
 }
 
+// 같은 메뉴가 "추천" 탭과 원래 탭(세트 등)에 id 만 다르게 중복으로 들어 있다(예: rec1 / set1 = 불고기버거 세트).
+// 선택·임시 선택에서는 이 함수가 돌려주는 "대표 id"(추천이 아닌 쪽)만 쓰므로, 어느 탭에서 골라도 같은 메뉴로 취급되어
+// 두 탭에 모두 선택 표시가 되고 같은 세트가 실수로 두 번 담기지 않는다.
+// (일부러 같은 메뉴를 여러 개 주문하는 것은 수량 변경(+)이나 옵션을 다르게 해서 다시 담는 방식으로 그대로 가능)
+export const getMenuKey = (menu: MenuItem): string => {
+  if (menu.category !== 'recommended') return menu.id
+  return menuItems.find(m => m.category !== 'recommended' && m.name === menu.name)?.id ?? menu.id
+}
+
 // 음료·사이드 옵션을 골라야 하는 세트 메뉴인지 확인
 export const isSetMenu = (item: MenuItem): boolean => {
   return item.name.includes('세트')

@@ -23,6 +23,9 @@ interface OptionsScreenProps {
 const DEFAULT_DRINK = 'drink-cola'
 const DEFAULT_SIDE = 'side-fries'
 
+// 쉬운 주문의 단계: 구성 요약(기본 구성) → 음료 → 사이드 → 구성 확인
+type OptionStep = 'summary' | 'drink' | 'side' | 'confirm'
+
 export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) => {
   const {
     selectedMenuItem,
@@ -36,9 +39,11 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
     draftSetOptions,
     setDraftSetOption,
     removeFromDraft,
+    orderMode,
     cart
   } = useOrder()
 
+  const isEasy = orderMode === 'easy'
   const isEditMode = editingCartIndex !== null
   const editingItem = editingCartIndex !== null ? cart[editingCartIndex] : undefined
 
@@ -53,6 +58,15 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
   const addedHere = !isEditMode && justAdded && selectedMenuItem && justAdded.id === selectedMenuItem.id ? justAdded : null
   const selectedDrink = isEditMode ? editDrink : (addedHere?.drink ?? draftOption?.drink ?? DEFAULT_DRINK)
   const selectedSide = isEditMode ? editSide : (addedHere?.side ?? draftOption?.side ?? DEFAULT_SIDE)
+
+  // 쉬운 주문의 현재 단계. 세트가 바뀌면(여러 세트를 순서대로 처리) 자동으로 첫 단계(구성 요약)부터 다시 시작한다.
+  // 옵션 수정은 이미 담긴 세트를 바꾸려는 것이므로 음료 선택부터 시작한다.
+  const [stepState, setStepState] = useState<{ id: string; step: OptionStep }>({ id: '', step: 'summary' })
+  const startStep: OptionStep = isEditMode ? 'drink' : 'summary'
+  const step: OptionStep = selectedMenuItem && stepState.id === selectedMenuItem.id ? stepState.step : startStep
+  const goStep = (next: OptionStep) => {
+    if (selectedMenuItem) setStepState({ id: selectedMenuItem.id, step: next })
+  }
 
   const [showToast, setShowToast] = useState(false)
   const { speak } = useVoice()
@@ -69,11 +83,33 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
     return () => window.clearTimeout(submitTimerRef.current)
   }, [])
 
-  // 세트가 바뀔 때마다(여러 세트를 고른 경우) 안내를 다시 읽는다.
+  // ----- 안내 음성 (쉬운 주문은 단계마다, 일반 주문은 기존 문구) -----
+  const selectedDrinkObj = drinkOptions.find(d => d.id === selectedDrink)
+  const selectedSideObj = sideOptions.find(s => s.id === selectedSide)
+  const menuName = selectedMenuItem?.name ?? ''
+  const totalPrice = selectedMenuItem ? getUnitPrice(selectedMenuItem, selectedDrink, selectedSide) : 0
+  const isCustomConfig = selectedDrink !== DEFAULT_DRINK || selectedSide !== DEFAULT_SIDE
+  const summaryButtonLabel = isCustomConfig ? '이 구성으로 담기' : '기본 구성으로 담기'
+  const configSentence = `음료는 ${selectedDrinkObj?.name ?? ''}, 사이드는 ${selectedSideObj?.name ?? ''}, 합계는 ${totalPrice.toLocaleString()}원입니다.`
+
+  const easyGuide: Record<OptionStep, string> = {
+    summary: `${menuName}의 ${isCustomConfig ? '선택하신' : '기본'} 구성입니다. ${configSentence} 이대로 담으려면 ${summaryButtonLabel}를, 바꾸려면 음료·사이드 변경하기를 눌러 주세요.`,
+    drink: `음료를 선택해 주세요. 지금은 ${selectedDrinkObj?.name ?? ''}가 선택되어 있습니다. 고르셨으면 다음 버튼을 눌러 주세요.`,
+    side: `사이드를 선택해 주세요. 지금은 ${selectedSideObj?.name ?? ''}이 선택되어 있습니다. 고르셨으면 다음 버튼을 눌러 주세요.`,
+    confirm: `구성을 확인해 주세요. ${menuName}, ${configSentence} 맞으면 아래 담기 버튼을 눌러 주세요.`
+  }
+  const easyHelp: Record<OptionStep, string> = {
+    summary: '기본 구성으로 바로 담거나, 음료와 사이드를 바꿀 수 있습니다. 이전 버튼을 누르면 메뉴 화면으로 돌아갑니다.',
+    drink: '원하는 음료를 눌러 고르세요. 다 고르면 다음 버튼을 누르세요. 이전 버튼을 누르면 이전 단계로 돌아갑니다.',
+    side: '원하는 사이드를 눌러 고르세요. 다 고르면 다음 버튼을 누르세요. 이전 버튼을 누르면 음료 고르기로 돌아갑니다.',
+    confirm: '고른 구성과 합계를 확인하세요. 맞으면 담기 버튼을, 바꾸려면 이전 버튼이나 바꾸기 버튼을 누르세요.'
+  }
+
+  // 세트나 단계가 바뀔 때마다 안내를 다시 읽는다.
   useScreenGuide(
-    '함께 드실 음료와 사이드를 하나씩 선택해 주세요.',
-    '음료와 사이드를 하나씩 눌러 선택하세요. 선택이 끝나면 아래의 버튼을 눌러 다음으로 가세요.',
-    { key: selectedMenuItem?.id ?? '' }
+    isEasy ? easyGuide[step] : '함께 드실 음료와 사이드를 하나씩 선택해 주세요.',
+    isEasy ? easyHelp[step] : '음료와 사이드를 하나씩 눌러 선택하세요. 선택이 끝나면 아래의 버튼을 눌러 다음으로 가세요.',
+    { key: `${selectedMenuItem?.id ?? ''}:${isEasy ? step : ''}` }
   )
 
   // 옵션을 고르면 이름을 읽어 주고, 추가 금액이 있으면 함께 알려 준다.
@@ -124,7 +160,7 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
         menuItem: selectedMenuItem,
         selectedDrink,
         selectedSide,
-        quantity: cart[editingCartIndex].quantity
+        quantity: cart[editingCartIndex].quantity // 옵션을 바꿔도 수량은 유지
       })
       setShowToast(true)
       submitTimerRef.current = window.setTimeout(() => {
@@ -154,7 +190,7 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
         setJustAdded(null)
         setSelectedMenuItem(remainingMenus[0]) // 다음 세트의 옵션은 임시 선택에서 읽어 오므로(없으면 기본값) 따로 초기화하지 않음
       } else {
-        // 다 골랐으면 주문 내용 확인 화면으로
+        // 다 골랐으면 주문 확인 화면으로
         setSelectedMenuItem(null)
         setSelectedMenuItems([])
         onNext()
@@ -162,112 +198,230 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
     }, 1000)
   }
 
-  const selectedDrinkObj = drinkOptions.find(d => d.id === selectedDrink)
-  const selectedSideObj = sideOptions.find(s => s.id === selectedSide)
-  const totalPrice = getUnitPrice(selectedMenuItem, selectedDrink, selectedSide)
-
   const priceText = (price: number) => (price > 0 ? `+${price.toLocaleString()}원` : '추가 금액 없음')
 
   const isLastSet = !isEditMode && setIndex === selectedMenuItems.length - 1
   const nextLabel = isEditMode ? '수정 완료' : isLastSet ? '담고 주문 확인' : '담고 다음 세트'
 
+  // ----- 옵션 카드 (이미지 · 이름 · 추가 금액 · 선택 상태) -----
+  const optionCard = (id: string, name: string, price: number, isSelected: boolean, onPick: () => void) => (
+    <button
+      key={id}
+      className={`option-card ${isSelected ? 'selected' : ''}`}
+      onClick={() => {
+        onPick()
+        announceOption(name, price)
+      }}
+      aria-pressed={isSelected}
+    >
+      {isSelected && <div className="option-card-check" aria-hidden="true">✓</div>}
+      <div className="option-card-image"><MenuImage name={name} /></div>
+      <div className="option-card-label">{name}</div>
+      <div className="option-card-info">{isSelected ? `✓ 선택됨 · ${priceText(price)}` : priceText(price)}</div>
+    </button>
+  )
+  const drinkCards = drinkOptions.map(d => optionCard(d.id, d.name, d.price, selectedDrink === d.id, () => chooseDrink(d.id)))
+  const sideCards = sideOptions.map(s => optionCard(s.id, s.name, s.price, selectedSide === s.id, () => chooseSide(s.id)))
+
+  // ----- 쉬운 주문: 구성 카드(음료·사이드 이미지와 이름, 추가 금액, 합계) -----
+  const configRow = (kind: string, name: string, price: number, target: OptionStep | null) => (
+    <div className="easy-config-row">
+      <div className="easy-config-img"><MenuImage name={name} /></div>
+      <div className="easy-config-text">
+        <span className="easy-config-kind">{kind}</span>
+        <span className="easy-config-name">{name}</span>
+        <span className="easy-config-extra">{priceText(price)}</span>
+      </div>
+      {target && (
+        <button className="easy-config-change" onClick={() => goStep(target)}>
+          바꾸기
+        </button>
+      )}
+    </div>
+  )
+  const configCard = (withChange: boolean) => (
+    <div className="easy-config-card">
+      {configRow('음료', selectedDrinkObj?.name ?? '', selectedDrinkObj?.price ?? 0, withChange ? 'drink' : null)}
+      {configRow('사이드', selectedSideObj?.name ?? '', selectedSideObj?.price ?? 0, withChange ? 'side' : null)}
+      <div className="easy-config-total">
+        <span>합계</span>
+        <span className="current-price">{totalPrice.toLocaleString()}원</span>
+      </div>
+    </div>
+  )
+  // 음료·사이드 고르는 중에도 현재 구성과 가격을 한눈에 보여 주는 줄
+  const miniSummary = (
+    <div className="easy-mini-summary">
+      <span>
+        지금 구성 <strong>{selectedDrinkObj?.name} · {selectedSideObj?.name}</strong>
+      </span>
+      <span className="current-price">{totalPrice.toLocaleString()}원</span>
+    </div>
+  )
+  const stepChips = (
+    <div className="easy-step-chips" aria-label="구성 변경 순서">
+      {([['drink', '① 음료'], ['side', '② 사이드'], ['confirm', '③ 구성 확인']] as [OptionStep, string][]).map(([s, label]) => (
+        <span key={s} className={`easy-step-chip ${step === s ? 'current' : ''}`}>{label}</span>
+      ))}
+    </div>
+  )
+
+  const easyTitles: Record<OptionStep, string> = {
+    summary: isCustomConfig ? '선택한 구성이에요' : '기본 구성이에요',
+    drink: '음료를 골라주세요',
+    side: '사이드를 골라주세요',
+    confirm: '구성을 확인해주세요'
+  }
+
+  // 쉬운 주문 하단 버튼: 단계마다 이전 단계로 돌아가는 "이전"과 다음으로 가는 주 버튼
+  const easyFooter = (() => {
+    switch (step) {
+      case 'summary':
+        return { back: handleBackClick, backLabel: '이전', main: handleNext, mainLabel: summaryButtonLabel }
+      case 'drink':
+        return {
+          back: isEditMode ? handleBackClick : () => goStep('summary'),
+          backLabel: isEditMode ? '수정 취소' : '이전',
+          main: () => goStep('side'),
+          mainLabel: '다음: 사이드 고르기'
+        }
+      case 'side':
+        return { back: () => goStep('drink'), backLabel: '이전', main: () => goStep('confirm'), mainLabel: '다음: 구성 확인' }
+      default:
+        return { back: () => goStep('side'), backLabel: '이전', main: handleNext, mainLabel: nextLabel }
+    }
+  })()
+
   return (
-    <div className="options-screen">
+    <div className={`options-screen ${isEasy ? 'options-easy' : ''}`}>
       <Header showHelp />
       <StepIndicator current={2} />
       <OrderInfoBar />
 
       <div className="options-content">
-        <h2 className="options-title">
-          {selectedMenuItem.name} 옵션을 {isEditMode ? '바꿔주세요' : '선택해주세요'}
-        </h2>
-        <p className="options-subtitle">
-          음료와 사이드를 하나씩 선택해주세요.
-          {showSetCount && ` (세트 ${setIndex + 1} / ${selectedMenuItems.length})`}
-        </p>
+        {isEasy ? (
+          <>
+            <h2 className="options-title">
+              {selectedMenuItem.name} {easyTitles[step]}
+            </h2>
+            <p className="options-subtitle">
+              {step === 'summary' ? '이대로 담거나, 음료와 사이드를 바꿀 수 있어요.' : '아래에서 하나를 눌러 고르세요.'}
+              {showSetCount && ` (세트 ${setIndex + 1} / ${selectedMenuItems.length})`}
+            </p>
 
-        <div className="selected-menu-box">
-          <div className="selected-menu-image"><MenuImage name={selectedMenuItem.name} /></div>
-          <div className="selected-menu-info">
-            <div className="selected-menu-name">{selectedMenuItem.name}</div>
-            <div className="selected-menu-price">기본 {selectedMenuItem.price.toLocaleString()}원</div>
-          </div>
-        </div>
+            <div className="selected-menu-box">
+              <div className="selected-menu-image"><MenuImage name={selectedMenuItem.name} /></div>
+              <div className="selected-menu-info">
+                <div className="selected-menu-name">{selectedMenuItem.name}</div>
+                <div className="selected-menu-price">기본 {selectedMenuItem.price.toLocaleString()}원</div>
+              </div>
+            </div>
 
-        <div className="options-section">
-          <h3 className="options-section-title">1. 음료를 선택해주세요</h3>
-          <div className="options-grid">
-            {drinkOptions.map(drink => {
-              const isSelected = selectedDrink === drink.id
-              return (
-                <button
-                  key={drink.id}
-                  className={`option-card ${isSelected ? 'selected' : ''}`}
-                  onClick={() => {
-                    chooseDrink(drink.id)
-                    announceOption(drink.name, drink.price)
-                  }}
-                >
-                  {isSelected && <div className="option-card-check">✓</div>}
-                  <div className="option-card-label">{drink.name}</div>
-                  <div className="option-card-info">
-                    {isSelected ? `✓ 선택됨 · ${priceText(drink.price)}` : priceText(drink.price)}
-                  </div>
+            {step === 'summary' && (
+              <>
+                {configCard(false)}
+                <button className="easy-change-btn" onClick={() => goStep('drink')}>
+                  음료·사이드 변경하기
                 </button>
-              )
-            })}
-          </div>
-        </div>
+              </>
+            )}
 
-        <div className="options-section">
-          <h3 className="options-section-title">2. 사이드를 선택해주세요</h3>
-          <div className="options-grid">
-            {sideOptions.map(side => {
-              const isSelected = selectedSide === side.id
-              return (
-                <button
-                  key={side.id}
-                  className={`option-card ${isSelected ? 'selected' : ''}`}
-                  onClick={() => {
-                    chooseSide(side.id)
-                    announceOption(side.name, side.price)
-                  }}
-                >
-                  {isSelected && <div className="option-card-check">✓</div>}
-                  <div className="option-card-label">{side.name}</div>
-                  <div className="option-card-info">
-                    {isSelected ? `✓ 선택됨 · ${priceText(side.price)}` : priceText(side.price)}
-                  </div>
-                </button>
-              )
-            })}
-          </div>
-        </div>
+            {step === 'drink' && (
+              <>
+                {stepChips}
+                <div className="options-section">
+                  <h3 className="options-section-title">음료</h3>
+                  <div className="options-grid">{drinkCards}</div>
+                </div>
+                {miniSummary}
+              </>
+            )}
 
-        <div className="current-selection-box">
-          <div className="current-selection-title">현재 선택</div>
-          <div className="current-selection-row">
-            <span>메뉴</span>
-            <span>{selectedMenuItem.name}</span>
-          </div>
-          <div className="current-selection-row">
-            <span>옵션</span>
-            <span>{selectedDrinkObj?.name} · {selectedSideObj?.name}</span>
-          </div>
-          <div className="current-selection-row">
-            <span>현재 금액</span>
-            <span className="current-price">{totalPrice.toLocaleString()}원</span>
-          </div>
-        </div>
+            {step === 'side' && (
+              <>
+                {stepChips}
+                <div className="options-section">
+                  <h3 className="options-section-title">사이드</h3>
+                  <div className="options-grid options-grid-2">{sideCards}</div>
+                </div>
+                {miniSummary}
+              </>
+            )}
+
+            {step === 'confirm' && (
+              <>
+                {stepChips}
+                {configCard(true)}
+              </>
+            )}
+          </>
+        ) : (
+          <>
+            <h2 className="options-title">
+              {selectedMenuItem.name} 옵션을 {isEditMode ? '바꿔주세요' : '선택해주세요'}
+            </h2>
+            <p className="options-subtitle">
+              음료와 사이드를 하나씩 선택해주세요.
+              {showSetCount && ` (세트 ${setIndex + 1} / ${selectedMenuItems.length})`}
+            </p>
+
+            <div className="selected-menu-box">
+              <div className="selected-menu-image"><MenuImage name={selectedMenuItem.name} /></div>
+              <div className="selected-menu-info">
+                <div className="selected-menu-name">{selectedMenuItem.name}</div>
+                <div className="selected-menu-price">기본 {selectedMenuItem.price.toLocaleString()}원</div>
+              </div>
+            </div>
+
+            <div className="options-section">
+              <h3 className="options-section-title">1. 음료를 선택해주세요</h3>
+              <div className="options-grid">{drinkCards}</div>
+            </div>
+
+            <div className="options-section">
+              <h3 className="options-section-title">2. 사이드를 선택해주세요</h3>
+              <div className="options-grid">{sideCards}</div>
+            </div>
+
+            <div className="current-selection-box">
+              <div className="current-selection-title">현재 선택</div>
+              <div className="current-selection-row">
+                <span>메뉴</span>
+                <span>{selectedMenuItem.name}</span>
+              </div>
+              <div className="current-selection-row">
+                <span>옵션</span>
+                <span>{selectedDrinkObj?.name} · {selectedSideObj?.name}</span>
+              </div>
+              <div className="current-selection-row">
+                <span>현재 금액</span>
+                <span className="current-price">{totalPrice.toLocaleString()}원</span>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="options-footer">
-        <Button variant="secondary" onClick={handleBackClick}>
-          {isEditMode ? '수정 취소' : '이전'}
-        </Button>
-        <Button variant="primary" onClick={handleNext}>
-          {nextLabel}
-        </Button>
+        {isEasy ? (
+          <>
+            <Button variant="secondary" onClick={easyFooter.back}>
+              {easyFooter.backLabel}
+            </Button>
+            <Button variant="primary" onClick={easyFooter.main}>
+              {easyFooter.mainLabel}
+            </Button>
+          </>
+        ) : (
+          <>
+            <Button variant="secondary" onClick={handleBackClick}>
+              {isEditMode ? '수정 취소' : '이전'}
+            </Button>
+            <Button variant="primary" onClick={handleNext}>
+              {nextLabel}
+            </Button>
+          </>
+        )}
       </div>
 
       <Toast

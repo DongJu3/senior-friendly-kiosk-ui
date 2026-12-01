@@ -242,3 +242,258 @@
 .options-footer .btn {
   flex: 1;
 }
+
+/* ===== 옵션 카드 이미지 (일반·쉬운 주문 공통) ===== */
+.option-card-image {
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 10px;
+  border-radius: 8px;
+  background-color: #F5E6E8;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #C41E3A;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.options-grid-2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ===== 쉬운 주문: 단계별 옵션 선택 (구성 요약 → 음료 → 사이드 → 구성 확인) ===== */
+/* 제목이 두 줄이 될 때 단어 중간("구성이 / 에요")에서 꺾이지 않게 */
+.options-easy .options-title {
+  word-break: keep-all;
+}
+
+.options-easy .options-subtitle {
+  font-size: 30px;
+  margin-bottom: 24px;
+}
+
+.options-easy .selected-menu-box {
+  padding: 18px 22px;
+  margin-bottom: 24px;
+}
+
+.options-easy .selected-menu-image {
+  width: 120px;
+  height: 120px;
+  overflow: hidden;
+}
+
+.options-easy .selected-menu-name {
+  font-size: 44px;
+}
+
+.options-easy .selected-menu-price {
+  font-size: 30px;
+}
+
+.options-easy .options-section {
+  margin-bottom: 18px;
+}
+
+.options-easy .options-section-title {
+  font-size: 44px;
+  margin-bottom: 16px;
+}
+
+.options-easy .option-card {
+  min-height: 0;
+  padding: 22px 12px;
+  justify-content: center;
+  gap: 6px;
+}
+
+.options-easy .option-card-image {
+  width: 160px;
+  height: 160px;
+  margin-bottom: 6px;
+}
+
+.options-easy .option-card-label {
+  font-size: 42px;
+  margin-bottom: 4px;
+}
+
+.options-easy .option-card-info {
+  font-size: 26px;
+}
+
+.options-easy .option-card-check {
+  width: 54px;
+  height: 54px;
+  font-size: 36px;
+}
+
+.options-easy .option-card.selected {
+  box-shadow: 0 0 0 4px rgba(196, 30, 58, 0.35);
+}
+
+/* 구성 카드: 음료·사이드 이미지와 이름, 추가 금액, 합계 */
+.easy-config-card {
+  background-color: white;
+  border: 3px solid #C41E3A;
+  border-radius: 16px;
+  padding: 10px 26px 20px;
+}
+
+.easy-config-row {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 0;
+  border-bottom: 2px solid #F5E6E8;
+}
+
+.easy-config-img {
+  width: 130px;
+  height: 130px;
+  border-radius: 10px;
+  background-color: #F5E6E8;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.easy-config-text {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.easy-config-kind {
+  font-size: 26px;
+  color: #666;
+  font-weight: 600;
+}
+
+.easy-config-name {
+  font-size: 46px;
+  font-weight: 700;
+  color: #333;
+  line-height: 1.15;
+}
+
+.easy-config-extra {
+  font-size: 26px;
+  color: #C41E3A;
+  font-weight: 600;
+}
+
+.easy-config-change {
+  flex-shrink: 0;
+  min-width: 170px;
+  height: 84px;
+  border: 3px solid #C41E3A;
+  border-radius: 12px;
+  background-color: white;
+  color: #C41E3A;
+  font-size: 34px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.easy-config-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 18px;
+  font-size: 36px;
+  font-weight: 700;
+  color: #333;
+}
+
+.easy-config-total .current-price {
+  font-size: 56px;
+}
+
+/* "음료·사이드 변경하기" 큰 버튼 */
+.easy-change-btn {
+  margin-top: 22px;
+  height: 110px;
+  border: none;
+  border-radius: 16px;
+  background-color: #FFC107;
+  color: #333;
+  font-size: 44px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.easy-change-btn:hover {
+  background-color: #FFB300;
+}
+
+/* 단계 표시 (① 음료 ② 사이드 ③ 구성 확인) */
+.easy-step-chips {
+  display: flex;
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.easy-step-chip {
+  flex: 1;
+  text-align: center;
+  padding: 14px 0;
+  border-radius: 10px;
+  background-color: #E8E8E8;
+  color: #888;
+  font-size: 30px;
+  font-weight: 700;
+}
+
+.easy-step-chip.current {
+  background-color: #C41E3A;
+  color: white;
+}
+
+/* 음료·사이드를 고르는 동안에도 현재 구성과 가격을 보여 주는 줄 */
+.easy-mini-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  margin-top: 8px;
+  padding: 18px 24px;
+  border: 3px solid #C41E3A;
+  border-radius: 12px;
+  background-color: #FFF5F5;
+  font-size: 30px;
+  color: #555;
+}
+
+.easy-mini-summary strong {
+  color: #333;
+}
+
+.easy-mini-summary .current-price {
+  font-size: 44px;
+  font-weight: 700;
+  color: #C41E3A;
+}
+
+.options-easy .options-footer {
+  padding-bottom: 30px;
+}
+
+.options-easy .options-footer .btn {
+  height: 100px;
+  font-size: 38px;
+}
+
+.options-easy .options-footer .btn-secondary {
+  flex: 1;
+}
+
+.options-easy .options-footer .btn-primary {
+  flex: 2;
+}
