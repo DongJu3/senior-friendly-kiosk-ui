@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react'
 import { OrderProvider, useOrder } from './context/OrderContext'
+import { VoiceProvider } from './context/VoiceContext'
+import { VoiceCaption } from './components/VoiceControls'
 import { StartScreen } from './pages/StartScreen'
 import { OrderTypeSelect } from './pages/OrderTypeSelect'
 import { MenuScreen } from './pages/MenuScreen'
@@ -110,6 +112,7 @@ function AppContent() {
         }}
       >
         <div className="kiosk-screen">
+          <VoiceCaption />
           {currentScreen === 'start' && <StartScreen onStart={handleStartClick} />}
           {currentScreen === 'typeselect' && (
             <OrderTypeSelect
@@ -158,7 +161,9 @@ function AppContent() {
 export default function App() {
   return (
     <OrderProvider>
-      <AppContent />
+      <VoiceProvider>
+        <AppContent />
+      </VoiceProvider>
     </OrderProvider>
   )
 }

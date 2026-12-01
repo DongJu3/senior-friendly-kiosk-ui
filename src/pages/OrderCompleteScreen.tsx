@@ -4,6 +4,8 @@ import { Button } from '../components/Button'
 import { StepIndicator } from '../components/StepIndicator'
 import { OrderInfoBar } from '../components/OrderInfoBar'
 import { useOrder } from '../context/OrderContext'
+import { useScreenGuide } from '../hooks/useScreenGuide'
+import { useJustOpened } from '../hooks/useClickGuard'
 import './OrderCompleteScreen.css'
 
 interface OrderCompleteScreenProps {
@@ -14,6 +16,13 @@ export const OrderCompleteScreen: React.FC<OrderCompleteScreenProps> = ({
   onReset
 }) => {
   const { orderNumber } = useOrder()
+  // 직전 화면의 "주문 완료"를 빠르게 두 번 눌렀을 때 두 번째 클릭이 "처음으로 돌아가기"에 닿지 않도록 보호
+  const isJustOpened = useJustOpened()
+
+  useScreenGuide(
+    `주문이 완료되었습니다. 주문 번호는 ${orderNumber}번입니다. 이용해 주셔서 감사합니다.`,
+    '화면의 주문번호를 확인하시고, 번호를 부르면 음식을 받아 가세요. 처음으로 돌아가기 버튼을 누르면 처음 화면으로 갑니다.'
+  )
 
   return (
     <div className="order-complete-screen">
@@ -38,7 +47,7 @@ export const OrderCompleteScreen: React.FC<OrderCompleteScreenProps> = ({
       </div>
 
       <div className="complete-footer">
-        <Button variant="primary" onClick={onReset}>
+        <Button variant="primary" onClick={() => { if (!isJustOpened()) onReset() }}>
           처음으로 돌아가기
         </Button>
       </div>

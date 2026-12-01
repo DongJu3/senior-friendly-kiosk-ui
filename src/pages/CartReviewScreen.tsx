@@ -1,11 +1,13 @@
-import React from 'react'
+import React, { useRef } from 'react'
 import { MenuImage } from '../components/MenuImage'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
 import { StepIndicator } from '../components/StepIndicator'
 import { OrderInfoBar } from '../components/OrderInfoBar'
 import { useOrder } from '../context/OrderContext'
-import { drinkOptions, sideOptions, isSetMenu } from '../data/menuData'
+import { useScreenGuide } from '../hooks/useScreenGuide'
+import { useJustOpened, useRepeatGuard } from '../hooks/useClickGuard'
+import { drinkOptions, sideOptions, isSetMenu, getLineTotal } from '../data/menuData'
 import './CartReviewScreen.css'
 
 interface CartReviewScreenProps {
@@ -28,13 +30,33 @@ export const CartReviewScreen: React.FC<CartReviewScreenProps> = ({
     removeFromCartByIndex
   } = useOrder()
 
+  // 화면이 열릴 때 한 번만 읽는다. 금액은 그 시점의 실제 총 주문 금액이다.
+  useScreenGuide(
+    `선택하신 메뉴와 옵션을 확인해 주세요. 총 주문 금액은 ${totalPrice.toLocaleString()}원입니다. 주문 내용이 맞으면 주문 완료 버튼을 눌러주세요.`,
+    '메뉴와 옵션이 맞는지 확인하세요. 옵션을 바꾸려면 옵션 수정, 빼려면 빼기 버튼을 누르세요. 맞으면 주문 완료 버튼을 눌러 주세요.'
+  )
+
+  // 연속 클릭 보호
+  // - 화면이 열린 직후(0.7초)의 클릭은 "주문 완료"로 이어지지 않게 무시 (이전 화면 버튼 더블클릭 대비)
+  // - "주문 완료"는 한 번만 처리
+  // - "빼기"는 0.5초 안에 또 눌려도 무시 (지워진 자리로 올라온 다른 메뉴가 같이 지워지는 것 방지)
+  const isJustOpened = useJustOpened()
+  const isCompletingRef = useRef(false)
+  const isRepeatedRemove = useRepeatGuard()
+
+  const handleComplete = () => {
+    if (isJustOpened() || isCompletingRef.current) return
+    isCompletingRef.current = true
+    onNext()
+  }
+
+  const handleRemove = (index: number) => {
+    if (isRepeatedRemove()) return
+    removeFromCartByIndex(index)
+  }
+
   const getDrinkName = (drinkId: string) => drinkOptions.find(d => d.id === drinkId)?.name || ''
   const getSideName = (sideId: string) => sideOptions.find(s => s.id === sideId)?.name || ''
-  const getItemPrice = (index: number) => {
-    const item = cart[index]
-    const sidePrice = sideOptions.find(s => s.id === item.selectedSide)?.price || 0
-    return (item.menuItem.price + sidePrice) * item.quantity
-  }
 
   const handleEdit = (index: number) => {
     // 수정할 세트를 옵션 화면에 넘겨준다
@@ -67,7 +89,7 @@ export const CartReviewScreen: React.FC<CartReviewScreenProps> = ({
                 <div className="cart-item-details">
                   <div className="cart-item-name">{item.menuItem.name}</div>
                   <div className="cart-item-info">
-                    수량 {item.quantity}개 · {getItemPrice(index).toLocaleString()}원
+                    수량 {item.quantity}개 · {getLineTotal(item).toLocaleString()}원
                   </div>
                   {hasOptions && (
                     <>
@@ -88,7 +110,7 @@ export const CartReviewScreen: React.FC<CartReviewScreenProps> = ({
                         옵션 수정
                       </button>
                     )}
-                    <button className="cart-item-remove-btn" onClick={() => removeFromCartByIndex(index)}>
+                    <button className="cart-item-remove-btn" onClick={() => handleRemove(index)}>
                       빼기
                     </button>
                   </div>
@@ -108,7 +130,7 @@ export const CartReviewScreen: React.FC<CartReviewScreenProps> = ({
         <Button variant="secondary" onClick={onBack}>
           메뉴 더 담기
         </Button>
-        <Button variant="primary" onClick={onNext} disabled={cart.length === 0}>
+        <Button variant="primary" onClick={handleComplete} disabled={cart.length === 0}>
           주문 완료
         </Button>
       </div>

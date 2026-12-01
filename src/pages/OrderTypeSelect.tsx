@@ -1,6 +1,7 @@
 import React from 'react'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
+import { useScreenGuide } from '../hooks/useScreenGuide'
 import './OrderTypeSelect.css'
 
 interface OrderTypeSelectProps {
@@ -12,6 +13,13 @@ export const OrderTypeSelect: React.FC<OrderTypeSelectProps> = ({
   onSelectType,
   onBack
 }) => {
+  // 처음 켠 안내 음성이 끊기지 않도록 자동 재생은 하지 않고, 도움말/다시 듣기용으로만 등록
+  useScreenGuide(
+    '매장에서 드실지, 포장하실지 선택해 주세요.',
+    '매장에서 드시려면 매장에서 먹기, 가져가시려면 포장하기 버튼을 눌러 주세요.',
+    { autoplay: false }
+  )
+
   return (
     <div className="order-type-container">
       <Header showHelp />

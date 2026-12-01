@@ -1,8 +1,31 @@
 import React, { createContext, useState, useContext, ReactNode } from 'react'
-import { MenuItem } from '../data/menuData'
+import { MenuItem, getCartTotal } from '../data/menuData'
 
 export type OrderType = 'dinein' | 'takeout' | null
 export type TextSize = 'normal' | 'large'
+// 주문 모드: 일반 주문 / 쉬운 주문 (화면에 표시하는 이름은 아직 바꾸지 않음)
+export type OrderMode = 'normal' | 'easy'
+
+// 접근성 설정: 주문 모드와 따로따로 바꿀 수 있는 값들
+export interface AccessibilitySettings {
+  textSize: TextSize // 글자 크기
+  voiceEnabled: boolean // 음성 안내 켜짐 여부
+  voiceRate: number // 음성 재생 속도 (1 이 기본, 작을수록 느림)
+  highContrast: boolean // 고대비 켜짐 여부 (아직 화면에 적용되는 CSS 는 없음)
+}
+
+export const DEFAULT_VOICE_RATE = 0.85
+const MIN_VOICE_RATE = 0.5
+const MAX_VOICE_RATE = 1.5
+
+// 주문 모드를 고르면 아래 기본값이 한 번에 적용된다.
+// 적용 뒤에는 각 설정을 따로 바꿔도 주문 모드나 다른 설정은 바뀌지 않는다.
+export const ORDER_MODE_PRESETS: Record<OrderMode, AccessibilitySettings> = {
+  // 일반 주문: 기존 일반 화면 (기본 글씨, 음성 없음)
+  normal: { textSize: 'normal', voiceEnabled: false, voiceRate: DEFAULT_VOICE_RATE, highContrast: false },
+  // 쉬운 주문: 기존 큰 글씨 모드 (큰 글씨 + 음성 안내 자동 켜짐)
+  easy: { textSize: 'large', voiceEnabled: true, voiceRate: DEFAULT_VOICE_RATE, highContrast: false }
+}
 
 export interface OrderItem {
   menuItem: MenuItem
@@ -14,8 +37,16 @@ export interface OrderItem {
 interface OrderContextType {
   orderType: OrderType
   setOrderType: (type: OrderType) => void
+  orderMode: OrderMode
+  setOrderMode: (mode: OrderMode) => void // 모드를 고르며 기본 설정을 한꺼번에 적용
   textSize: TextSize
   setTextSize: (size: TextSize) => void
+  voiceEnabled: boolean
+  setVoiceEnabled: (enabled: boolean) => void
+  voiceRate: number
+  setVoiceRate: (rate: number) => void
+  highContrast: boolean
+  setHighContrast: (enabled: boolean) => void
   selectedMenuItem: MenuItem | null
   setSelectedMenuItem: (item: MenuItem | null) => void
   selectedMenuItems: MenuItem[]
@@ -37,7 +68,12 @@ const OrderContext = createContext<OrderContextType | undefined>(undefined)
 
 export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [orderType, setOrderType] = useState<OrderType>(null)
-  const [textSize, setTextSize] = useState<TextSize>('normal')
+  // 주문 모드와 접근성 설정은 각각 독립된 state (기본값은 일반 주문)
+  const [orderMode, setOrderModeState] = useState<OrderMode>('normal')
+  const [textSize, setTextSize] = useState<TextSize>(ORDER_MODE_PRESETS.normal.textSize)
+  const [voiceEnabled, setVoiceEnabled] = useState<boolean>(ORDER_MODE_PRESETS.normal.voiceEnabled)
+  const [voiceRate, setVoiceRateState] = useState<number>(ORDER_MODE_PRESETS.normal.voiceRate)
+  const [highContrast, setHighContrast] = useState<boolean>(ORDER_MODE_PRESETS.normal.highContrast)
   const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(null)
   const [selectedMenuItems, setSelectedMenuItems] = useState<MenuItem[]>([])
   const [cart, setCart] = useState<OrderItem[]>([])
@@ -45,7 +81,9 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [editingCartIndex, setEditingCartIndex] = useState<number | null>(null)
 
   const addToCart = (item: OrderItem) => {
-    setCart([...cart, item])
+    // 함수형 업데이트: 같은 순간에 여러 번 호출되어도(예: 단품 여러 개를 한 번에 담을 때)
+    // 매번 "가장 최신 장바구니"에 이어 붙여서 앞에 담은 메뉴가 덮어써지지 않는다.
+    setCart(prev => [...prev, item])
   }
 
   const removeFromCart = (menuItemId: string) => {
@@ -63,11 +101,24 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setEditingCartIndex(null)
   }
 
-  const totalPrice = cart.reduce((sum, item) => {
-    const drinkPrice = item.selectedDrink ? 0 : 0
-    const sidePrice = item.selectedSide === 'side-cheese' ? 500 : 0
-    return sum + (item.menuItem.price + drinkPrice + sidePrice) * item.quantity
-  }, 0)
+  // 금액 계산은 menuData 의 공통 함수를 사용한다.
+  const totalPrice = getCartTotal(cart)
+
+  // 주문 모드를 바꾸면서 그 모드의 기본 설정을 적용한다. (장바구니 등 주문 내용은 건드리지 않음)
+  const setOrderMode = (mode: OrderMode) => {
+    const preset = ORDER_MODE_PRESETS[mode]
+    setOrderModeState(mode)
+    setTextSize(preset.textSize)
+    setVoiceEnabled(preset.voiceEnabled)
+    setVoiceRateState(preset.voiceRate)
+    setHighContrast(preset.highContrast)
+  }
+
+  // 음성 속도는 너무 느리거나 빠르지 않도록 범위를 제한한다.
+  const setVoiceRate = (rate: number) => {
+    if (!Number.isFinite(rate)) return
+    setVoiceRateState(Math.min(MAX_VOICE_RATE, Math.max(MIN_VOICE_RATE, rate)))
+  }
 
   const completeOrder = () => {
     const number = String(Math.floor(Math.random() * 900) + 100)
@@ -76,7 +127,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const resetOrder = () => {
     setOrderType(null)
-    setTextSize('normal')
+    setOrderMode('normal') // 주문 모드와 접근성 설정을 일반 주문 기본값으로 되돌림
     setSelectedMenuItem(null)
     setSelectedMenuItems([])
     setEditingCartIndex(null)
@@ -89,8 +140,16 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       value={{
         orderType,
         setOrderType,
+        orderMode,
+        setOrderMode,
         textSize,
         setTextSize,
+        voiceEnabled,
+        setVoiceEnabled,
+        voiceRate,
+        setVoiceRate,
+        highContrast,
+        setHighContrast,
         selectedMenuItem,
         setSelectedMenuItem,
         selectedMenuItems,

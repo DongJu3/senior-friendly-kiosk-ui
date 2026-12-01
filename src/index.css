@@ -60,6 +60,7 @@ button {
 }
 
 .kiosk-screen {
+  position: relative; /* 음성 안내 자막(절대 위치)의 기준 */
   width: 1080px;
   height: 1920px;
   background-color: white;

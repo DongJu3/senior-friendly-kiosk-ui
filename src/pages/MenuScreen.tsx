@@ -6,6 +6,9 @@ import { Toast } from '../components/Toast'
 import { StepIndicator } from '../components/StepIndicator'
 import { OrderInfoBar } from '../components/OrderInfoBar'
 import { useOrder } from '../context/OrderContext'
+import { useVoice } from '../context/VoiceContext'
+import { useScreenGuide } from '../hooks/useScreenGuide'
+import { withObjectParticle } from '../utils/korean'
 import { menuItems, getMenuItemsByCategory, isSetMenu, MenuItem } from '../data/menuData'
 import './MenuScreen.css'
 
@@ -24,6 +27,12 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
   // 메뉴를 눌러도 바로 다음 화면으로 넘어가지 않고, 선택만 표시한다.
   const [selectedMenuIds, setSelectedMenuIds] = useState<Set<string>>(new Set())
   const [showToast, setShowToast] = useState(false)
+  const { speak } = useVoice()
+
+  useScreenGuide(
+    '원하시는 메뉴를 선택해 주세요. 화면 위쪽에서 음식 종류를 선택하실 수 있습니다.',
+    '화면 위쪽에서 음식 종류를 누르고, 원하는 메뉴를 눌러 선택하세요. 다 고르셨으면 아래의 선택 완료 버튼을 눌러 주세요.'
+  )
 
   const categoryLabels: Record<CategoryType, string> = {
     recommended: '추천',
@@ -37,6 +46,12 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
   const currentMenuItems = getMenuItemsByCategory(selectedCategory)
 
   const handleSelectMenu = (menu: MenuItem) => {
+    // 음성 안내가 켜져 있을 때만 소리가 난다 (꺼져 있으면 speak가 아무것도 하지 않음)
+    speak(
+      selectedMenuIds.has(menu.id)
+        ? `${withObjectParticle(menu.name)} 선택 취소하셨습니다.`
+        : `${withObjectParticle(menu.name)} 선택하셨습니다.`
+    )
     setSelectedMenuIds(prev => {
       const newSet = new Set(prev)
       if (newSet.has(menu.id)) {

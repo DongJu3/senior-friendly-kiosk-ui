@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
-import { useOrder } from '../context/OrderContext'
+import { useOrder, OrderMode } from '../context/OrderContext'
+import { useVoice } from '../context/VoiceContext'
 import './StartScreen.css'
 
 interface StartScreenProps {
@@ -7,11 +8,19 @@ interface StartScreenProps {
 }
 
 export const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
-  const { textSize, setTextSize } = useOrder()
+  const { orderMode, setOrderMode } = useOrder()
+  const { activate, deactivate } = useVoice()
   const [showTextSizeOptions, setShowTextSizeOptions] = useState(false)
 
-  const handleSelectTextSize = (size: 'normal' | 'large') => {
-    setTextSize(size)
+  const handleSelectOrderMode = (mode: OrderMode) => {
+    // 모드를 고르면 그 모드의 기본 설정(글자 크기, 음성 등)이 한꺼번에 적용된다.
+    setOrderMode(mode)
+    // 버튼을 누르는 이 순간에 음성 안내를 켠다. (브라우저는 사용자 클릭 뒤에만 소리를 허용)
+    if (mode === 'easy') {
+      activate('큰 글씨 화면으로 변경되었습니다. 지금부터 음성으로 주문을 안내해 드리겠습니다.')
+    } else {
+      deactivate()
+    }
     setTimeout(() => {
       onStart()
     }, 300)
@@ -53,14 +62,14 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
           <div className="start-textsize-options">
             <div className="textsize-title">글씨 크기를 선택해주세요</div>
             <button
-              className={`textsize-btn ${textSize === 'normal' ? 'active' : ''}`}
-              onClick={() => handleSelectTextSize('normal')}
+              className={`textsize-btn ${orderMode === 'normal' ? 'active' : ''}`}
+              onClick={() => handleSelectOrderMode('normal')}
             >
               일반 화면
             </button>
             <button
-              className={`textsize-btn ${textSize === 'large' ? 'active' : ''}`}
-              onClick={() => handleSelectTextSize('large')}
+              className={`textsize-btn ${orderMode === 'easy' ? 'active' : ''}`}
+              onClick={() => handleSelectOrderMode('easy')}
             >
               중장년·노년층
               <br />

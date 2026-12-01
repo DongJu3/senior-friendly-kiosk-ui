@@ -70,6 +70,33 @@ export const isSetMenu = (item: MenuItem): boolean => {
   return item.name.includes('세트')
 }
 
+// ===== 가격 계산 (앱 전체에서 이 함수들만 사용한다) =====
+// 금액은 아래 메뉴·옵션 데이터의 price 값만 참조한다. 가격 숫자를 다른 곳에 직접 쓰지 않는다.
+
+// 가격 계산에 필요한 주문 항목의 모양 (OrderContext 의 OrderItem 과 호환)
+export interface PricedItem {
+  menuItem: MenuItem
+  selectedDrink: string // 단품이면 빈 문자열
+  selectedSide: string // 단품이면 빈 문자열
+  quantity: number
+}
+
+// 1개 가격 = 메뉴 가격 + 선택한 음료 추가 금액 + 선택한 사이드 추가 금액
+// 단품은 옵션 ID가 빈 문자열이라 옵션 금액이 0으로 계산된다.
+export const getUnitPrice = (menuItem: MenuItem, selectedDrink: string, selectedSide: string): number => {
+  const drinkPrice = drinkOptions.find(d => d.id === selectedDrink)?.price ?? 0
+  const sidePrice = sideOptions.find(s => s.id === selectedSide)?.price ?? 0
+  return menuItem.price + drinkPrice + sidePrice
+}
+
+// 주문 항목 하나의 금액 = 1개 가격 × 수량 (수량 변경 기능이 생겨도 이 함수를 그대로 쓴다)
+export const getLineTotal = (item: PricedItem): number =>
+  getUnitPrice(item.menuItem, item.selectedDrink, item.selectedSide) * item.quantity
+
+// 장바구니 전체 금액
+export const getCartTotal = (cart: PricedItem[]): number =>
+  cart.reduce((sum, item) => sum + getLineTotal(item), 0)
+
 // 메뉴 이름 → 이미지 경로 (public 폴더 기준, 배포 환경에서도 동작하는 절대 웹 경로)
 // 이미지가 없는 메뉴는 등록하지 않으며, 다른 이미지로 대체하지 않는다.
 const MENU_IMAGE_DIR = '/easy-burger-menu-images'
