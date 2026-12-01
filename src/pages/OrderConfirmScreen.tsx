@@ -1,4 +1,5 @@
 import React from 'react'
+import { MenuImage } from '../components/MenuImage'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
 import { useOrder } from '../context/OrderContext'
@@ -45,7 +46,7 @@ export const OrderConfirmScreen: React.FC<OrderConfirmScreenProps> = ({
         <div className="order-items-list">
           {cart.map((item, index) => (
             <div key={index} className="order-item-card">
-              <div className="order-item-image">BURGER</div>
+              <div className="order-item-image"><MenuImage name={item.menuItem.name} /></div>
               <div className="order-item-details">
                 <div className="order-item-name">{item.menuItem.name}</div>
                 <div className="order-item-info">수량 {item.quantity}개</div>

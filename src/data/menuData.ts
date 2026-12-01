@@ -69,3 +69,23 @@ export const getMenuItemsByCategory = (category: string): MenuItem[] => {
 export const isSetMenu = (item: MenuItem): boolean => {
   return item.name.includes('세트')
 }
+
+// 메뉴 이름 → 이미지 경로 (public 폴더 기준, 배포 환경에서도 동작하는 절대 웹 경로)
+// 이미지가 없는 메뉴는 등록하지 않으며, 다른 이미지로 대체하지 않는다.
+const MENU_IMAGE_DIR = '/easy-burger-menu-images'
+const menuImageByName: Record<string, string> = {
+  '불고기버거 세트': 'bulgogi-burger-set.png',
+  '치킨버거 세트': 'chicken-burger-set.png',
+  '새우버거 세트': 'shrimp-burger-set.png',
+  '더블버거 세트': 'double-burger-set.png',
+  '감자튀김': 'french-fries.png',
+  '치즈스틱': 'cheese-sticks.png',
+  '콜라': 'cola.png',
+  '사이다': 'cider.png',
+  '제로콜라': 'zero-cola.png',
+}
+
+export const getMenuImage = (name: string): string | undefined => {
+  const file = menuImageByName[name]
+  return file ? `${MENU_IMAGE_DIR}/${file}` : undefined
+}

@@ -67,3 +67,11 @@ button {
   flex-direction: column;
   overflow: hidden;
 }
+
+/* 메뉴 이미지: 부모 박스 크기를 유지하고 잘림/찌그러짐 없이 표시 */
+.menu-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}

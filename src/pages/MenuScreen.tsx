@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { MenuImage } from '../components/MenuImage'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
 import { Toast } from '../components/Toast'
@@ -113,7 +114,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
                 onClick={() => handleSelectMenu(menu)}
               >
                 {isSelected && <div className="menu-card-check">✓</div>}
-                <div className="menu-card-placeholder">BURGER</div>
+                <div className="menu-card-placeholder"><MenuImage name={menu.name} /></div>
                 <div className="menu-card-name">{menu.name}</div>
                 <div className="menu-card-price">{menu.price.toLocaleString()}원</div>
                 <div className="menu-card-description">{menu.description}</div>

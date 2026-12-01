@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { MenuImage } from '../components/MenuImage'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
 import { Toast } from '../components/Toast'
@@ -123,7 +124,7 @@ export const OptionsScreen: React.FC<OptionsScreenProps> = ({ onNext, onBack }) 
         </p>
 
         <div className="selected-menu-box">
-          <div className="selected-menu-image">BURGER</div>
+          <div className="selected-menu-image"><MenuImage name={selectedMenuItem.name} /></div>
           <div className="selected-menu-info">
             <div className="selected-menu-name">{selectedMenuItem.name}</div>
             <div className="selected-menu-price">기본 {selectedMenuItem.price.toLocaleString()}원</div>

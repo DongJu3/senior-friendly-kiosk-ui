@@ -1,4 +1,5 @@
 import React from 'react'
+import { MenuImage } from '../components/MenuImage'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
 import { StepIndicator } from '../components/StepIndicator'
@@ -62,7 +63,7 @@ export const CartReviewScreen: React.FC<CartReviewScreenProps> = ({
             const hasOptions = isSetMenu(item.menuItem)
             return (
               <div key={index} className="cart-item-card">
-                <div className="cart-item-image">BURGER</div>
+                <div className="cart-item-image"><MenuImage name={item.menuItem.name} /></div>
                 <div className="cart-item-details">
                   <div className="cart-item-name">{item.menuItem.name}</div>
                   <div className="cart-item-info">
