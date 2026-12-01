@@ -116,6 +116,68 @@
   color: #333;
 }
 
+/* 수량·금액 줄: 왼쪽 "수량 N개 · 금액", 오른쪽 수량 조절 [−] 숫자 [+]
+   (이름 아래의 한 줄에 합쳐 카드 높이를 최소로 늘리고, 옵션 수정·빼기 버튼 줄과는 겹치지 않음) */
+.cart-item-summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.cart-item-summary .cart-item-info {
+  margin-bottom: 0;
+}
+
+.cart-qty-controls {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+/* 큰 글씨 모드(--text-scale 1.4)에서는 버튼과 숫자도 함께 커진다 */
+.cart-qty-btn {
+  width: calc(64px * var(--text-scale));
+  height: calc(64px * var(--text-scale));
+  flex-shrink: 0;
+  background-color: white;
+  color: #C41E3A;
+  border: 3px solid #C41E3A;
+  border-radius: 12px;
+  font-size: calc(40px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cart-qty-btn:hover:not(:disabled) {
+  background-color: #FFF5F5;
+}
+
+.cart-qty-btn:disabled {
+  color: #bbb;
+  border-color: #ddd;
+  background-color: #f5f5f5;
+  cursor: not-allowed;
+}
+
+.cart-qty-value {
+  min-width: calc(110px * var(--text-scale));
+  text-align: center;
+  font-size: calc(36px * var(--text-scale));
+  font-weight: 700;
+  color: #333;
+}
+
+.cart-qty-value small {
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 600;
+  color: #666;
+  margin-left: 2px;
+}
+
 .cart-item-buttons {
   display: flex;
   gap: 10px;

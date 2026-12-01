@@ -97,6 +97,10 @@ export const getLineTotal = (item: PricedItem): number =>
 export const getCartTotal = (cart: PricedItem[]): number =>
   cart.reduce((sum, item) => sum + getLineTotal(item), 0)
 
+// 장바구니 전체 주문 수량 (항목별 수량의 합. 항목 수가 아니라 "몇 개를 주문했는지")
+export const getCartQuantity = (cart: PricedItem[]): number =>
+  cart.reduce((sum, item) => sum + item.quantity, 0)
+
 // 메뉴 이름 → 이미지 경로 (public 폴더 기준, 배포 환경에서도 동작하는 절대 웹 경로)
 // 이미지가 없는 메뉴는 등록하지 않으며, 다른 이미지로 대체하지 않는다.
 const MENU_IMAGE_DIR = '/easy-burger-menu-images'

@@ -1,5 +1,6 @@
 import React from 'react'
 import { useOrder } from '../context/OrderContext'
+import { getCartQuantity } from '../data/menuData'
 import './OrderInfoBar.css'
 
 interface OrderInfoBarProps {
@@ -22,7 +23,7 @@ export const OrderInfoBar: React.FC<OrderInfoBarProps> = ({ showTextSizeToggle =
         <div className="order-info-row">
           <span className="order-info-label">담은 메뉴</span>
           <span className="order-info-value">
-            {cart.length}개 · {totalPrice.toLocaleString()}원
+            {getCartQuantity(cart)}개 · {totalPrice.toLocaleString()}원
           </span>
         </div>
       )}

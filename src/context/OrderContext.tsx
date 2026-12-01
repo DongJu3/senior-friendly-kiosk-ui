@@ -1,6 +1,10 @@
 import React, { createContext, useState, useContext, ReactNode } from 'react'
 import { MenuItem, getCartTotal } from '../data/menuData'
 
+// 장바구니 항목 하나의 수량 범위 (최소 1개, 최대 99개). 삭제는 수량이 아니라 "빼기"로만 한다.
+export const MIN_CART_QUANTITY = 1
+export const MAX_CART_QUANTITY = 99
+
 export type OrderType = 'dinein' | 'takeout' | null
 export type TextSize = 'normal' | 'large'
 // 주문 모드: 일반 주문 / 쉬운 주문 (화면에 표시하는 이름은 아직 바꾸지 않음)
@@ -77,6 +81,7 @@ interface OrderContextType {
   removeFromCart: (menuItemId: string) => void
   removeFromCartByIndex: (index: number) => void
   updateCartItem: (index: number, item: OrderItem) => void
+  changeCartQuantity: (index: number, delta: number) => void // 해당 항목의 수량을 delta 만큼 변경 (1~99 범위 유지)
   editingCartIndex: number | null
   setEditingCartIndex: (index: number | null) => void
   totalPrice: number
@@ -148,6 +153,19 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setEditingCartIndex(null)
   }
 
+  // 수량 변경: 함수형 업데이트라서 버튼을 빠르게 여러 번 눌러도(같은 순간에 여러 번 호출되어도)
+  // 매번 "가장 최신 장바구니"를 기준으로 계산되어 수량이 어긋나지 않는다.
+  // 그 항목의 메뉴·옵션은 그대로 두고 수량만 바꾸며, 다른 항목에는 영향이 없다.
+  const changeCartQuantity = (index: number, delta: number) => {
+    setCart(prev =>
+      prev.map((item, i) =>
+        i === index
+          ? { ...item, quantity: Math.min(MAX_CART_QUANTITY, Math.max(MIN_CART_QUANTITY, item.quantity + delta)) }
+          : item
+      )
+    )
+  }
+
   // 금액 계산은 menuData 의 공통 함수를 사용한다.
   const totalPrice = getCartTotal(cart)
 
@@ -213,6 +231,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         removeFromCart,
         removeFromCartByIndex,
         updateCartItem,
+        changeCartQuantity,
         editingCartIndex,
         setEditingCartIndex,
         totalPrice,

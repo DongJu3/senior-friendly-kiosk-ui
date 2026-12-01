@@ -9,7 +9,7 @@ import { useOrder } from '../context/OrderContext'
 import { useVoice } from '../context/VoiceContext'
 import { useScreenGuide } from '../hooks/useScreenGuide'
 import { withObjectParticle } from '../utils/korean'
-import { menuItems, getMenuItemsByCategory, isSetMenu, MenuItem } from '../data/menuData'
+import { menuItems, getMenuItemsByCategory, isSetMenu, getCartQuantity, MenuItem } from '../data/menuData'
 import './MenuScreen.css'
 
 type CategoryType = 'recommended' | 'set' | 'burger' | 'side' | 'drink'
@@ -97,7 +97,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
     selectedMenuIds.size > 0
       ? `선택 완료 (${selectedMenuIds.size}개)`
       : cart.length > 0
-        ? `담은 메뉴 확인 (${cart.length}개)`
+        ? `담은 메뉴 확인 (${getCartQuantity(cart)}개)`
         : '메뉴를 골라주세요'
 
   return (
