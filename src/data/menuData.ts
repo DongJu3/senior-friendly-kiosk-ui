@@ -101,15 +101,26 @@ export const getCartTotal = (cart: PricedItem[]): number =>
 // 이미지가 없는 메뉴는 등록하지 않으며, 다른 이미지로 대체하지 않는다.
 const MENU_IMAGE_DIR = '/easy-burger-menu-images'
 const menuImageByName: Record<string, string> = {
+  // 세트
   '불고기버거 세트': 'bulgogi-burger-set.png',
   '치킨버거 세트': 'chicken-burger-set.png',
   '새우버거 세트': 'shrimp-burger-set.png',
   '더블버거 세트': 'double-burger-set.png',
+  // 버거 단품
+  '불고기버거': 'bulgogi-burger.png',
+  '치킨버거': 'chicken-burger.png',
+  '새우버거': 'shrimp-burger.png',
+  '더블버거': 'double-burger.png',
+  // 사이드
   '감자튀김': 'french-fries.png',
   '치즈스틱': 'cheese-sticks.png',
+  '너겟': 'nuggets.png',
+  '옥수수': 'corn.png',
+  // 음료
   '콜라': 'cola.png',
   '사이다': 'cider.png',
   '제로콜라': 'zero-cola.png',
+  '오렌지주스': 'orange-juice.png',
 }
 
 export const getMenuImage = (name: string): string | undefined => {
