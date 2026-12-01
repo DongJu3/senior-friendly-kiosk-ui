@@ -31,7 +31,7 @@ https://github.com/DongJu3/senior-friendly-kiosk-ui
 ## 4. 실행 가능한 웹사이트
 
 ```
-[배포 후 주소 입력]
+https://senior-friendly-kiosk-ui-chi.vercel.app
 ```
 
 ## 5. 개발 과정 프롬프트
