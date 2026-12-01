@@ -112,6 +112,7 @@
 .menu-cards-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
+  grid-auto-rows: 1fr; /* 카드 줄 높이를 항상 똑같이 나눠, 선택해도 줄 높이가 소수점 단위로도 변하지 않게 함 */
   gap: 30px;
   margin-bottom: 30px;
   flex: 1;
@@ -135,7 +136,9 @@
 
 .menu-card.selected {
   border-color: #C41E3A;
-  background-color: #FFF5F5;
+  background-color: #FFF0F2;
+  /* 테두리 두께를 바꾸면 카드 안의 내용이 움직이므로, 바깥쪽 그림자 링으로 선택을 강조한다 */
+  box-shadow: 0 0 0 4px rgba(196, 30, 58, 0.35);
 }
 
 .menu-card:hover {
@@ -206,22 +209,44 @@
 .menu-footer {
   display: flex;
   gap: 20px;
-  padding: 20px 40px;
+  padding: 20px 40px 30px;
   background-color: #F5F5F5;
 }
 
+/* 이전(왼쪽)은 좁게, 선택 완료(오른쪽)는 두 배 넓게: 가장 중요한 버튼이 가장 크고 누르기 쉽게 */
 .menu-footer .btn {
+  height: 80px;
+}
+
+.menu-footer .btn-secondary {
   flex: 1;
 }
 
+.menu-footer .btn-primary {
+  flex: 2;
+}
+
+/* 비활성("메뉴를 골라주세요")도 흐릿한 분홍 대신 회색 바탕·어두운 글자로 또렷하게 */
 .menu-footer .btn:disabled {
-  opacity: 0.5;
+  opacity: 1;
+  background-color: #D9D9D9;
+  color: #555;
+  border-color: #D9D9D9;
   cursor: not-allowed;
 }
 
-.menu-card-selected-label {
-  align-self: center;
+.menu-card-selected-slot {
+  /* 선택 문구가 나타날 자리를 항상 확보해 선택해도 카드 안의 이미지·이름·가격이 움직이지 않음 */
+  height: calc(44px * var(--text-scale)); /* min-height 가 아니라 고정 높이: 문구가 나타나도 자리 크기가 변하지 않음 */
   margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menu-card-selected-label {
+  line-height: 1.2;
+  white-space: nowrap;
   padding: 6px 14px;
   border-radius: 8px;
   background-color: #C41E3A;
@@ -237,4 +262,177 @@
   background-color: #FFF8E1;
   color: #333;
   font-size: calc(22px * var(--text-scale));
+}
+
+/* ===== 카테고리 탭: 그 탭에서 고른 메뉴 개수 뱃지 ===== */
+/* 탭 버튼의 오른쪽 위 모서리에 얹는 뱃지: 절대 위치라 뱃지가 생겨도 탭 높이·아래 내용이 움직이지 않음 */
+.category-btn {
+  position: relative;
+}
+
+.category-count {
+  position: absolute;
+  top: -12px;
+  right: -8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(34px * var(--text-scale));
+  height: calc(34px * var(--text-scale));
+  padding: 0 8px;
+  border-radius: 20px;
+  background-color: #C41E3A;
+  color: white;
+  border: 3px solid white;
+  box-sizing: border-box;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 700;
+  line-height: 1;
+}
+
+/* 선택된 탭(붉은 바탕) 위에서도 뱃지가 또렷하도록 노란 바탕 */
+.category-btn.active .category-count {
+  background-color: #FFC107;
+  color: #333;
+}
+
+/* ===== 지금 고른 메뉴(아직 담기 전) 요약 ===== */
+.menu-selection-summary {
+  margin-top: 20px;
+  padding: 18px 24px;
+  border: 3px solid #C41E3A;
+  border-radius: 12px;
+  background-color: #FFF5F5;
+}
+
+.menu-selection-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.menu-selection-title {
+  font-size: calc(28px * var(--text-scale));
+  font-weight: 600;
+  color: #333;
+}
+
+.menu-selection-title strong,
+.menu-selection-price {
+  color: #C41E3A;
+  font-weight: 700;
+}
+
+.menu-selection-price {
+  font-size: calc(36px * var(--text-scale));
+}
+
+.menu-selection-names {
+  margin-top: 6px;
+  font-size: calc(22px * var(--text-scale));
+  color: #555;
+  word-break: keep-all;
+}
+
+.menu-selection-note {
+  margin-top: 6px;
+  font-size: calc(20px * var(--text-scale));
+  color: #666;
+  word-break: keep-all;
+}
+
+/* ===== 쉬운 주문(큰 글씨) 모드: 큰 메뉴 이미지, 넓은 간격, 큰 하단 버튼 =====
+   일반 주문의 크기·배치는 그대로 두고, 이 블록만 쉬운 주문에서 덧씌운다. */
+:root[data-text-size="large"] .menu-cards-grid {
+  gap: 36px;
+}
+
+:root[data-text-size="large"] .menu-card {
+  justify-content: center;
+  gap: 6px;
+  min-height: 0;
+  padding: 14px 14px;
+}
+
+:root[data-text-size="large"] .menu-card-placeholder {
+  width: 150px;
+  height: 150px;
+  margin-bottom: 4px;
+}
+
+/* 쉬운 주문은 큰 이미지·이름·가격에 집중하고, 부가 설명 줄은 숨긴다.
+   (장바구니에 담은 메뉴가 있어 정보 바가 두 줄이 되어도 스크롤이 생기지 않는 높이를 확보) */
+:root[data-text-size="large"] .menu-card-description {
+  display: none;
+}
+
+/* 쉬운 주문은 글자가 커서 세로 공간이 부족하므로, 선택 문구 자리는 배율을 곱하지 않고
+   설명 줄(아래 선택 요약/안내 문구가 같은 내용을 알려 줌)은 줄인다. 스크롤이 생기지 않게 하기 위함 */
+:root[data-text-size="large"] .menu-card-selected-slot {
+  height: 38px;
+  margin-top: 2px;
+}
+
+:root[data-text-size="large"] .menu-content {
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+
+:root[data-text-size="large"] .menu-title {
+  margin-bottom: 10px;
+}
+
+:root[data-text-size="large"] .menu-categories {
+  margin-bottom: 22px;
+}
+
+:root[data-text-size="large"] .menu-card-selected-label {
+  font-size: 24px;
+}
+
+:root[data-text-size="large"] .menu-subtitle {
+  display: none;
+}
+
+:root[data-text-size="large"] .menu-card-check {
+  width: 64px;
+  height: 64px;
+  font-size: 42px;
+}
+
+:root[data-text-size="large"] .category-btn {
+  padding: 16px 0;
+}
+
+:root[data-text-size="large"] .menu-footer .btn {
+  height: 100px;
+  font-size: 40px;
+}
+
+/* ===== 하단 안내/선택 요약 자리: 둘 중 무엇이 보여도 같은 높이를 차지한다 =====
+   (측정값: 요약 상자 최대 일반 170px / 쉬운 212px, 여유 6px 포함) */
+.menu-bottom-slot {
+  min-height: 176px;
+  display: flex;
+  flex-direction: column;
+  margin-top: 20px;
+}
+
+.menu-bottom-slot .menu-tip,
+.menu-bottom-slot .menu-selection-summary {
+  margin-top: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.menu-bottom-slot .menu-tip {
+  align-items: center;
+  text-align: center;
+}
+
+:root[data-text-size="large"] .menu-bottom-slot {
+  min-height: 218px;
 }

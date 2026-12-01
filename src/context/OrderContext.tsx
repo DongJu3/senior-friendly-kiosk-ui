@@ -1,5 +1,5 @@
 import React, { createContext, useState, useContext, ReactNode } from 'react'
-import { MenuItem, getCartTotal } from '../data/menuData'
+import { MenuItem, MenuCategory, getCartTotal } from '../data/menuData'
 
 // 장바구니 항목 하나의 수량 범위 (최소 1개, 최대 99개). 삭제는 수량이 아니라 "빼기"로만 한다.
 export const MIN_CART_QUANTITY = 1
@@ -71,6 +71,8 @@ interface OrderContextType {
   setSelectedMenuItem: (item: MenuItem | null) => void
   selectedMenuItems: MenuItem[]
   setSelectedMenuItems: (items: MenuItem[]) => void
+  menuCategory: MenuCategory // 메뉴 화면에서 마지막으로 보던 카테고리 탭 (화면을 오가도 유지)
+  setMenuCategory: (category: MenuCategory) => void
   draftMenuIds: string[]
   draftSetOptions: Record<string, DraftSetOption>
   toggleDraftMenu: (menuId: string) => void // 메뉴 선택/해제 (해제하면 그 메뉴의 임시 옵션도 지움)
@@ -103,6 +105,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   const [selectedMenuItem, setSelectedMenuItem] = useState<MenuItem | null>(null)
   const [selectedMenuItems, setSelectedMenuItems] = useState<MenuItem[]>([])
   const [draft, setDraft] = useState<DraftSelection>(EMPTY_DRAFT)
+  const [menuCategory, setMenuCategory] = useState<MenuCategory>('set')
   const [cart, setCart] = useState<OrderItem[]>([])
   const [orderNumber, setOrderNumber] = useState<string | null>(null)
   const [editingCartIndex, setEditingCartIndex] = useState<number | null>(null)
@@ -197,6 +200,7 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     setSelectedMenuItem(null)
     setSelectedMenuItems([])
     setDraft(EMPTY_DRAFT) // 임시 선택(메뉴·옵션)도 초기화
+    setMenuCategory('set') // 새 주문은 기본 탭(세트)부터
     setEditingCartIndex(null)
     setCart([])
     setOrderNumber(null)
@@ -221,6 +225,8 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
         setSelectedMenuItem,
         selectedMenuItems,
         setSelectedMenuItems,
+        menuCategory,
+        setMenuCategory,
         draftMenuIds: draft.menuIds,
         draftSetOptions: draft.setOptions,
         toggleDraftMenu,

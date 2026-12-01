@@ -6,6 +6,9 @@ export interface MenuItem {
   description: string
 }
 
+// 메뉴 카테고리 (추천·세트·버거·사이드·음료)
+export type MenuCategory = MenuItem['category']
+
 export interface DrinkOption {
   id: string
   name: string
