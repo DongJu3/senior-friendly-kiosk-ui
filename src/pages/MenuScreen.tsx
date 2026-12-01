@@ -85,7 +85,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
     <div className="menu-screen">
       <Header showHelp />
       <StepIndicator current={1} />
-      <OrderInfoBar showTextSizeToggle />
+      <OrderInfoBar />
 
       <div className="menu-content">
         <h2 className="menu-title">메뉴를 선택해주세요</h2>
