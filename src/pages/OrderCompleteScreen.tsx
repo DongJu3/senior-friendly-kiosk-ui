@@ -1,6 +1,8 @@
 import React from 'react'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
+import { StepIndicator } from '../components/StepIndicator'
+import { OrderInfoBar } from '../components/OrderInfoBar'
 import { useOrder } from '../context/OrderContext'
 import './OrderCompleteScreen.css'
 
@@ -16,26 +18,8 @@ export const OrderCompleteScreen: React.FC<OrderCompleteScreenProps> = ({
   return (
     <div className="order-complete-screen">
       <Header showHelp />
-
-      <div className="complete-breadcrumb">
-        <div className="breadcrumb-item active">
-          <span className="breadcrumb-check">✓</span>
-          <span>1 메뉴 선택</span>
-        </div>
-        <div className="breadcrumb-item active">
-          <span className="breadcrumb-check">✓</span>
-          <span>2 음선 선택</span>
-        </div>
-        <div className="breadcrumb-item active">
-          <span className="breadcrumb-check">✓</span>
-          <span>3 주문 확인</span>
-        </div>
-      </div>
-
-      <div className="complete-order-type">
-        <span className="complete-order-label">이음 방법</span>
-        <span className="complete-order-value">매장에서 먹기</span>
-      </div>
+      <StepIndicator current={4} />
+      <OrderInfoBar />
 
       <div className="complete-content">
         <div className="complete-icon">✓</div>

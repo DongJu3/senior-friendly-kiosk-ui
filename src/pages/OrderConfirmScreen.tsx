@@ -34,7 +34,7 @@ export const OrderConfirmScreen: React.FC<OrderConfirmScreenProps> = ({
       <Header showHelp />
 
       <div className="confirm-order-type">
-        <span className="confirm-order-label">이음 방법</span>
+        <span className="confirm-order-label">이용 방법</span>
         <span className="confirm-order-value">매장에서 먹기</span>
       </div>
 

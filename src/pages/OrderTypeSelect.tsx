@@ -19,12 +19,12 @@ export const OrderTypeSelect: React.FC<OrderTypeSelectProps> = ({
       <div className="order-type-breadcrumb">
         <span className="breadcrumb-step">주문 시작</span>
         <span className="breadcrumb-separator">/</span>
-        <span className="breadcrumb-step active">이음 방법 선택</span>
+        <span className="breadcrumb-step active">이용 방법 선택</span>
       </div>
 
       <div className="order-type-content">
         <h2 className="order-type-title">어디에서 드시겠어요?</h2>
-        <p className="order-type-subtitle">원하는 이음 방법을 눌러주세요.</p>
+        <p className="order-type-subtitle">원하는 이용 방법을 눌러주세요.</p>
 
         <div className="order-type-cards">
           <button

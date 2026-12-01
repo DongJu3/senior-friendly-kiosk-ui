@@ -64,3 +64,8 @@ export const sideOptions: SideOption[] = [
 export const getMenuItemsByCategory = (category: string): MenuItem[] => {
   return menuItems.filter(item => item.category === category)
 }
+
+// 음료·사이드 옵션을 골라야 하는 세트 메뉴인지 확인
+export const isSetMenu = (item: MenuItem): boolean => {
+  return item.name.includes('세트')
+}

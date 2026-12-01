@@ -1,0 +1,47 @@
+.step-indicator {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+  padding: 16px 40px;
+  background-color: #F5F5F5;
+}
+
+.step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: 10px;
+  border-radius: 10px;
+  font-size: calc(22px * var(--text-scale));
+  font-weight: 700;
+  text-align: center;
+}
+
+.step-item.todo {
+  background-color: #E8E8E8;
+  color: #888;
+}
+
+.step-item.done {
+  flex-direction: row;
+  background-color: #F5E6E8;
+  color: #C41E3A;
+}
+
+.step-item.current {
+  background-color: #C41E3A;
+  color: white;
+}
+
+.step-check {
+  margin-right: 6px;
+}
+
+.step-now {
+  font-size: calc(15px * var(--text-scale));
+  font-weight: 600;
+  opacity: 0.9;
+}

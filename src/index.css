@@ -52,6 +52,7 @@ button {
 .kiosk-viewport {
   width: 1080px;
   height: 1920px;
+  flex-shrink: 0; /* 창이 좁아도 화면이 잘리지 않도록 줄어들지 않게 함 */
   transform-origin: center;
   border-radius: 20px;
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);

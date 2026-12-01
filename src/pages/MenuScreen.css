@@ -218,3 +218,23 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.menu-card-selected-label {
+  align-self: center;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background-color: #C41E3A;
+  color: white;
+  font-size: calc(20px * var(--text-scale));
+  font-weight: 700;
+}
+
+.menu-tip {
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 10px;
+  background-color: #FFF8E1;
+  color: #333;
+  font-size: calc(22px * var(--text-scale));
+}

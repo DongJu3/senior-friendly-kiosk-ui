@@ -76,7 +76,10 @@ export const OrderProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const resetOrder = () => {
     setOrderType(null)
+    setTextSize('normal')
     setSelectedMenuItem(null)
+    setSelectedMenuItems([])
+    setEditingCartIndex(null)
     setCart([])
     setOrderNumber(null)
   }

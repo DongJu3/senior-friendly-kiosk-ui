@@ -71,7 +71,8 @@ function AppContent() {
   }
 
   const handleOptionsNext = () => {
-    setCurrentScreen('confirm')
+    // 옵션 선택(또는 수정)이 끝나면 주문 확인(장바구니) 화면으로 이동
+    setCurrentScreen('cartreview')
   }
 
   const handleOptionsBack = () => {

@@ -128,8 +128,9 @@
   color: #333;
   border: none;
   border-radius: 8px;
+  min-height: 64px;
   padding: 12px 20px;
-  font-size: calc(18px * var(--text-scale));
+  font-size: calc(24px * var(--text-scale));
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -146,8 +147,9 @@
   color: #666;
   border: 2px solid #ddd;
   border-radius: 8px;
+  min-height: 64px;
   padding: 12px 20px;
-  font-size: calc(18px * var(--text-scale));
+  font-size: calc(24px * var(--text-scale));
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -190,4 +192,18 @@
 
 .cart-footer .btn {
   flex: 1;
+}
+
+.cart-empty {
+  padding: 30px;
+  border-radius: 12px;
+  background-color: white;
+  color: #555;
+  text-align: center;
+  font-size: calc(24px * var(--text-scale));
+}
+
+.cart-footer .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

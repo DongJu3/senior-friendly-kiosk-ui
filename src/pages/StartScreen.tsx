@@ -72,7 +72,7 @@ export const StartScreen: React.FC<StartScreenProps> = ({ onStart }) => {
         {!showTextSizeOptions && (
           <div className="start-footer-text">
             <p>큰 글씨 화면도 준비되어 있어요.</p>
-            <p>메뉴 화면에서 선택할 수 있습니다.</p>
+            <p>화면을 누르면 글씨 크기를 고를 수 있어요.</p>
           </div>
         )}
       </div>

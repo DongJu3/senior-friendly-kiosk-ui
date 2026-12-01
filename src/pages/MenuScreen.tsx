@@ -1,9 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState } from 'react'
 import { Header } from '../components/Header'
 import { Button } from '../components/Button'
 import { Toast } from '../components/Toast'
+import { StepIndicator } from '../components/StepIndicator'
+import { OrderInfoBar } from '../components/OrderInfoBar'
 import { useOrder } from '../context/OrderContext'
-import { menuItems, getMenuItemsByCategory, MenuItem } from '../data/menuData'
+import { menuItems, getMenuItemsByCategory, isSetMenu, MenuItem } from '../data/menuData'
 import './MenuScreen.css'
 
 type CategoryType = 'recommended' | 'set' | 'burger' | 'side' | 'drink'
@@ -16,49 +18,11 @@ interface MenuScreenProps {
 }
 
 export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartReview }) => {
-  const { selectedMenuItems, setSelectedMenuItems, setSelectedMenuItem, addToCart, cart, totalPrice } = useOrder()
+  const { setSelectedMenuItems, setSelectedMenuItem, addToCart, cart } = useOrder()
   const [selectedCategory, setSelectedCategory] = useState<CategoryType>('set')
-  const [selectedMenuIds, setSelectedMenuIds] = useState<Set<string>>(
-    new Set(selectedMenuItems.map(m => m.id))
-  )
+  // 메뉴를 눌러도 바로 다음 화면으로 넘어가지 않고, 선택만 표시한다.
+  const [selectedMenuIds, setSelectedMenuIds] = useState<Set<string>>(new Set())
   const [showToast, setShowToast] = useState(false)
-  const isFirstLoadRef = useRef(true)
-
-  // selectedMenuItems가 변경될 때마다 selectedMenuIds 동기화
-  useEffect(() => {
-    setSelectedMenuIds(new Set(selectedMenuItems.map(m => m.id)))
-  }, [selectedMenuItems])
-
-  // 선택된 메뉴가 정확히 1개이면 처리 (첫 진입 시에만)
-  useEffect(() => {
-    if (selectedMenuIds.size === 1 && isFirstLoadRef.current) {
-      isFirstLoadRef.current = false
-      const selectedMenus = menuItems.filter(m => selectedMenuIds.has(m.id))
-      const menu = selectedMenus[0]
-
-      if (menu.category === 'set') {
-        // 세트: 옵션 선택 화면으로
-        setSelectedMenuItems(selectedMenus)
-        setSelectedMenuItem(menu)
-        setSelectedMenuIds(new Set()) // 자동 처리 후 초기화
-        onNext()
-      } else {
-        // 세트 아님: 바로 장바구니에 추가
-        addToCart({
-          menuItem: menu,
-          selectedDrink: 'drink-cola',
-          selectedSide: 'side-fries',
-          quantity: 1
-        })
-        setShowToast(true)
-        // 다시 자동 처리가 가능하도록 리셋
-        isFirstLoadRef.current = true
-        setSelectedMenuIds(new Set()) // 자동 처리 후 초기화
-      }
-    } else if (selectedMenuIds.size > 1) {
-      isFirstLoadRef.current = false
-    }
-  }, [selectedMenuIds.size])
 
   const categoryLabels: Record<CategoryType, string> = {
     recommended: '추천',
@@ -83,34 +47,45 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
     })
   }
 
-  const totalItemsForCheckout = selectedMenuIds.size + cart.length
-
   const handleNext = () => {
-    if (selectedMenuIds.size > 0) {
-      const selectedMenus = menuItems.filter(m => selectedMenuIds.has(m.id))
-      setSelectedMenuItems(selectedMenus)
-      // 첫 번째 메뉴를 selectedMenuItem으로 설정
-      setSelectedMenuItem(selectedMenus[0])
+    if (selectedMenuIds.size === 0) {
+      // 새로 고른 메뉴가 없으면 담아둔 주문 내용 확인으로
+      if (cart.length > 0) onCartReview?.()
+      return
+    }
+
+    const selectedMenus = menuItems.filter(m => selectedMenuIds.has(m.id))
+    const setMenus = selectedMenus.filter(isSetMenu)
+    const singleMenus = selectedMenus.filter(m => !isSetMenu(m))
+
+    // 단품(버거·사이드·음료)은 고를 옵션이 없으므로 바로 담는다.
+    singleMenus.forEach(menu => {
+      addToCart({ menuItem: menu, selectedDrink: '', selectedSide: '', quantity: 1 })
+    })
+    setSelectedMenuIds(new Set())
+
+    if (setMenus.length > 0) {
+      // 세트는 음료·사이드를 고르러 옵션 화면으로
+      setSelectedMenuItems(setMenus)
+      setSelectedMenuItem(setMenus[0])
       onNext()
-    } else if (cart.length > 0) {
-      // 선택된 메뉴가 없지만 장바구니에 있으면 주문 확인 화면으로
+    } else {
       onCartReview?.()
     }
   }
 
+  const nextLabel =
+    selectedMenuIds.size > 0
+      ? `선택 완료 (${selectedMenuIds.size}개)`
+      : cart.length > 0
+        ? `담은 메뉴 확인 (${cart.length}개)`
+        : '메뉴를 골라주세요'
+
   return (
     <div className="menu-screen">
       <Header showHelp />
-
-      <div className="menu-order-type">
-        <span className="menu-order-label">이음 방법</span>
-        <span className="menu-order-value">매장에서 먹기</span>
-        {cart.length > 0 && (
-          <div className="menu-cart-info">
-            장바구니: {cart.length}개 / {totalPrice.toLocaleString()}원
-          </div>
-        )}
-      </div>
+      <StepIndicator current={1} />
+      <OrderInfoBar showTextSizeToggle />
 
       <div className="menu-content">
         <h2 className="menu-title">메뉴를 선택해주세요</h2>
@@ -129,22 +104,28 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
         </div>
 
         <div className="menu-cards-grid">
-          {currentMenuItems.map(menu => (
-            <button
-              key={menu.id}
-              className={`menu-card ${selectedMenuIds.has(menu.id) ? 'selected' : ''}`}
-              onClick={() => handleSelectMenu(menu)}
-            >
-              {selectedMenuIds.has(menu.id) && (
-                <div className="menu-card-check">✓</div>
-              )}
-              <div className="menu-card-placeholder">BURGER</div>
-              <div className="menu-card-name">{menu.name}</div>
-              <div className="menu-card-price">{menu.price.toLocaleString()}원</div>
-              <div className="menu-card-description">{menu.description}</div>
-            </button>
-          ))}
+          {currentMenuItems.map(menu => {
+            const isSelected = selectedMenuIds.has(menu.id)
+            return (
+              <button
+                key={menu.id}
+                className={`menu-card ${isSelected ? 'selected' : ''}`}
+                onClick={() => handleSelectMenu(menu)}
+              >
+                {isSelected && <div className="menu-card-check">✓</div>}
+                <div className="menu-card-placeholder">BURGER</div>
+                <div className="menu-card-name">{menu.name}</div>
+                <div className="menu-card-price">{menu.price.toLocaleString()}원</div>
+                <div className="menu-card-description">{menu.description}</div>
+                {isSelected && <div className="menu-card-selected-label">✓ 선택됨</div>}
+              </button>
+            )
+          })}
         </div>
+
+        <p className="menu-tip">
+          메뉴를 누르면 선택만 됩니다. 다 고른 뒤 아래 <strong>선택 완료</strong>를 눌러주세요.
+        </p>
       </div>
 
       <div className="menu-footer">
@@ -152,7 +133,7 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({ onNext, onBack, onCartRe
           이전
         </Button>
         <Button variant="primary" onClick={handleNext} disabled={selectedMenuIds.size === 0 && cart.length === 0}>
-          결제 ({totalItemsForCheckout})
+          {nextLabel}
         </Button>
       </div>
 
