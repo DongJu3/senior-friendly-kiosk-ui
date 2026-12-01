@@ -14,6 +14,8 @@ type ScreenType = 'start' | 'typeselect' | 'menu' | 'options' | 'cartreview' | '
 
 function AppContent() {
   const [currentScreen, setCurrentScreen] = useState<ScreenType>('start')
+  // 이용 방법 화면에서 "주문 방법 다시 고르기"로 시작 화면에 돌아왔는지 (true 면 터치 안내 없이 바로 주문 방법 선택을 보여 줌)
+  const [startModeOpen, setStartModeOpen] = useState(false)
   const [scale, setScale] = useState(1)
   const { setOrderType, resetOrder, textSize, completeOrder } = useOrder()
 
@@ -39,6 +41,7 @@ function AppContent() {
   }, [textSize])
 
   const handleStartClick = () => {
+    setStartModeOpen(false)
     setCurrentScreen('typeselect')
   }
 
@@ -95,11 +98,14 @@ function AppContent() {
 
   const handleCompleteReset = () => {
     resetOrder()
+    setStartModeOpen(false)
     setCurrentScreen('start')
   }
 
+  // 이용 방법 화면의 "주문 방법 다시 고르기": 주문 방법만 다시 고르게 하고,
+  // 이미 담은 메뉴·임시 선택·이용 방법은 지우지 않는다. (주문을 모두 끝냈을 때만 초기화)
   const handleBackToStart = () => {
-    resetOrder()
+    setStartModeOpen(true)
     setCurrentScreen('start')
   }
 
@@ -113,7 +119,9 @@ function AppContent() {
       >
         <div className="kiosk-screen">
           <VoiceCaption />
-          {currentScreen === 'start' && <StartScreen onStart={handleStartClick} />}
+          {currentScreen === 'start' && (
+            <StartScreen onStart={handleStartClick} modeOptionsOpen={startModeOpen} />
+          )}
           {currentScreen === 'typeselect' && (
             <OrderTypeSelect
               onSelectType={handleSelectType}

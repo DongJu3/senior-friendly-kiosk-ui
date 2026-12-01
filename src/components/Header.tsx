@@ -18,7 +18,7 @@ export const Header: React.FC<HeaderProps> = ({ showHelp = false }) => {
     <header className="header">
       <div className="header-content">
         <h1 className="logo">EASY BURGER</h1>
-        {/* 음성 안내 버튼은 쉬운 주문(중장년·노년층) 모드에서만 보인다 */}
+        {/* 음성 안내 버튼은 쉬운 주문 모드에서만 보인다 */}
         {isEasy && <VoiceControls />}
         {showHelp && (
           <button

@@ -145,15 +145,22 @@ export const useVoiceGuide = ({ enabled, rate, setEnabled }: VoiceGuideOptions) 
     [showCaption]
   )
 
-  // 큰 글씨 모드를 선택한 순간(버튼 클릭 안에서) 호출: 음성 안내를 켜고 첫 안내를 읽는다.
+  // 첫 안내를 읽은 시각. 바로 다음 화면이 열리면서 자동 안내가 그 첫 안내를 끊고 같은 말을 또 하지 않도록 쓴다.
+  const activatedAtRef = useRef(0)
+
+  // 쉬운 주문을 선택한 순간(버튼 클릭 안에서) 호출: 음성 안내를 켜고 첫 안내를 읽는다.
   const activate = useCallback(
     (firstMessage: string) => {
       enabledRef.current = true
+      activatedAtRef.current = Date.now()
       setEnabled(true)
       speak(firstMessage)
     },
     [speak, setEnabled]
   )
+
+  // 첫 안내를 읽은 지 얼마 안 되었는지(기본 1.5초 이내). 화면 전환 직후의 자동 안내를 건너뛸지 판단할 때 사용.
+  const wasJustActivated = useCallback((withinMs = 1500) => Date.now() - activatedAtRef.current < withinMs, [])
 
   // 음성 안내를 끄고, 재생 중인 음성과 화면 문구도 지운다.
   const deactivate = useCallback(() => {
@@ -198,7 +205,8 @@ export const useVoiceGuide = ({ enabled, rate, setEnabled }: VoiceGuideOptions) 
     replay,
     speakHelp,
     registerGuide,
-    isEnabled
+    isEnabled,
+    wasJustActivated
   }
 }
 

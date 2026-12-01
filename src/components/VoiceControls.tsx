@@ -2,7 +2,7 @@ import React from 'react'
 import { useVoice } from '../context/VoiceContext'
 import './VoiceControls.css'
 
-// 중장년·노년층 모드에서만 헤더에 나타나는 "음성 안내 켜기/끄기", "다시 듣기" 버튼
+// 쉬운 주문 모드에서만 헤더에 나타나는 "음성 안내 켜기/끄기", "다시 듣기" 버튼
 export const VoiceControls: React.FC = () => {
   const { enabled, toggle, replay } = useVoice()
 
