@@ -245,8 +245,8 @@
 
 /* ===== 옵션 카드 이미지 (일반·쉬운 주문 공통) ===== */
 .option-card-image {
-  width: 90px;
-  height: 90px;
+  width: 76px;
+  height: 76px;
   margin: 0 auto 10px;
   border-radius: 8px;
   background-color: #F5E6E8;
